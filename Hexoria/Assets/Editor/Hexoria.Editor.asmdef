@@ -1,0 +1,13 @@
+{
+  "name": "Hexoria.Editor",
+  "rootNamespace": "Hexoria.Editor",
+  "references": ["Hexoria.Core","Hexoria.Data","Hexoria.Presentation","Hexoria.Online","Hexoria.UI","Unity.InputSystem","Unity.Cinemachine","Unity.TextMeshPro","Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "noEngineReferences": false
+}

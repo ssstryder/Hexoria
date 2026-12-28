@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec8a3f3448f884cbabaee4c022bd29e1, type: 3}
+  m_Name: TER_Pasture
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
+  id: pasture
+  displayName: Pasture
+  description: Open grazing where the flocks outnumber the people.
+  resource: {fileID: 11400000, guid: e2696275dba9f423a8cb4ca9747dad12, type: 2}
+  tilePrefabs:
+  - {fileID: 580146600577390040, guid: 9413fa2045eb743ada4ea474db7b3ccf, type: 3}
+  - {fileID: 5392996284607890714, guid: 620d8741dce7444f799b271660f85724, type: 3}

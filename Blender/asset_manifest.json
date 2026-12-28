@@ -1,0 +1,214 @@
+{
+  "HEX_Forest_01": {
+    "folder": "Terrain",
+    "triangles": 2932
+  },
+  "HEX_Forest_02": {
+    "folder": "Terrain",
+    "triangles": 3380
+  },
+  "HEX_Farmland_01": {
+    "folder": "Terrain",
+    "triangles": 5623
+  },
+  "HEX_Farmland_02": {
+    "folder": "Terrain",
+    "triangles": 5599
+  },
+  "HEX_Pasture_01": {
+    "folder": "Terrain",
+    "triangles": 1484
+  },
+  "HEX_Pasture_02": {
+    "folder": "Terrain",
+    "triangles": 1484
+  },
+  "HEX_Mountain_01": {
+    "folder": "Terrain",
+    "triangles": 1433
+  },
+  "HEX_Mountain_02": {
+    "folder": "Terrain",
+    "triangles": 1433
+  },
+  "HEX_Quarry_01": {
+    "folder": "Terrain",
+    "triangles": 1481
+  },
+  "HEX_Quarry_02": {
+    "folder": "Terrain",
+    "triangles": 1481
+  },
+  "HEX_Desert_01": {
+    "folder": "Terrain",
+    "triangles": 1572
+  },
+  "BLD_Harbor_01": {
+    "folder": "Buildings",
+    "triangles": 850
+  },
+  "OBJ_HarborPlaque_01": {
+    "folder": "Props",
+    "triangles": 210
+  },
+  "OBJ_NumberToken_01": {
+    "folder": "Props",
+    "triangles": 328
+  },
+  "OBJ_HexFrame_01": {
+    "folder": "Props",
+    "triangles": 36
+  },
+  "ENV_Reef_01": {
+    "folder": "Environment",
+    "triangles": 168
+  },
+  "RES_Timber_01": {
+    "folder": "Resources",
+    "triangles": 402
+  },
+  "RES_Clay_01": {
+    "folder": "Resources",
+    "triangles": 144
+  },
+  "RES_Grain_01": {
+    "folder": "Resources",
+    "triangles": 340
+  },
+  "RES_Wool_01": {
+    "folder": "Resources",
+    "triangles": 400
+  },
+  "RES_Ore_01": {
+    "folder": "Resources",
+    "triangles": 110
+  },
+  "ENV_PineTree_01": {
+    "folder": "Environment",
+    "triangles": 49
+  },
+  "ENV_PineTree_02": {
+    "folder": "Environment",
+    "triangles": 49
+  },
+  "ENV_BroadleafTree_01": {
+    "folder": "Environment",
+    "triangles": 113
+  },
+  "ENV_BroadleafTree_02": {
+    "folder": "Environment",
+    "triangles": 113
+  },
+  "ENV_Rock_01": {
+    "folder": "Environment",
+    "triangles": 20
+  },
+  "ENV_Bush_01": {
+    "folder": "Environment",
+    "triangles": 60
+  },
+  "ENV_Sheep_01": {
+    "folder": "Environment",
+    "triangles": 120
+  },
+  "ENV_SheepHead_01": {
+    "folder": "Environment",
+    "triangles": 80
+  },
+  "ENV_Gull_01": {
+    "folder": "Environment",
+    "triangles": 54
+  },
+  "ENV_GullWing_01": {
+    "folder": "Environment",
+    "triangles": 6
+  },
+  "ENV_Eagle_01": {
+    "folder": "Environment",
+    "triangles": 54
+  },
+  "ENV_EagleWing_01": {
+    "folder": "Environment",
+    "triangles": 6
+  },
+  "ENV_Songbird_01": {
+    "folder": "Environment",
+    "triangles": 54
+  },
+  "ENV_SongbirdWing_01": {
+    "folder": "Environment",
+    "triangles": 6
+  },
+  "ENV_Cloud_01": {
+    "folder": "Environment",
+    "triangles": 480
+  },
+  "ENV_MillSails_01": {
+    "folder": "Environment",
+    "triangles": 264
+  },
+  "ENV_Cart_01": {
+    "folder": "Environment",
+    "triangles": 196
+  },
+  "ENV_Tumbleweed_01": {
+    "folder": "Environment",
+    "triangles": 284
+  },
+  "ENV_Fence_01": {
+    "folder": "Environment",
+    "triangles": 72
+  },
+  "ENV_HayBale_01": {
+    "folder": "Environment",
+    "triangles": 36
+  },
+  "ENV_Cactus_01": {
+    "folder": "Environment",
+    "triangles": 102
+  },
+  "ENV_Barrel_01": {
+    "folder": "Environment",
+    "triangles": 79
+  },
+  "ENV_Crate_01": {
+    "folder": "Environment",
+    "triangles": 156
+  },
+  "ENV_Boat_01": {
+    "folder": "Environment",
+    "triangles": 61
+  },
+  "PCE_Road_01": {
+    "folder": "Pieces",
+    "triangles": 648
+  },
+  "PCE_Settlement_01": {
+    "folder": "Pieces",
+    "triangles": 848
+  },
+  "PCE_City_01": {
+    "folder": "Pieces",
+    "triangles": 1056
+  },
+  "OBJ_Raider_01": {
+    "folder": "Props",
+    "triangles": 676
+  },
+  "OBJ_Die_01": {
+    "folder": "Props",
+    "triangles": 956
+  },
+  "OBJ_DiceTray_01": {
+    "folder": "Props",
+    "triangles": 980
+  },
+  "OBJ_SiteMarker_01": {
+    "folder": "Props",
+    "triangles": 384
+  },
+  "OBJ_RoadMarker_01": {
+    "folder": "Props",
+    "triangles": 104
+  }
+}

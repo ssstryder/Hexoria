@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5004071377047443482
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4474665077794174117}
+  - component: {fileID: 7467095356606589772}
+  m_Layer: 0
+  m_Name: LIFE_Boat
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4474665077794174117
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5004071377047443482}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 396319248793974797}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7467095356606589772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5004071377047443482}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 620be1210f45749de8562c64882c1f08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hexoria.Presentation::Hexoria.Presentation.Life.Floater
+  heave: 0.008
+  roll: 5
+  pitch: 3
+  speed: 0
+--- !u!1001 &1673725063762574726
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4474665077794174117}
+    m_Modifications:
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1869441341047414577, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+      propertyPath: m_Name
+      value: ENV_Boat_01
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+--- !u!4 &396319248793974797 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1349468357144855947, guid: b16f8cee6203540d592ef0b368f4338d, type: 3}
+  m_PrefabInstance: {fileID: 1673725063762574726}
+  m_PrefabAsset: {fileID: 0}

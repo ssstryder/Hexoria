@@ -1,0 +1,86 @@
+/* The main menu, and the same column during a match */
+.menu-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; flex-direction: row; }
+.menu-layer--shade { background-color: rgba(10, 18, 24, 0.45); }
+
+.hud--menu .masthead, .hud--menu .map-panel, .hud--menu .footer { display: none; }
+
+.menu-column {
+    width: 600px;
+    padding: 72px 56px 36px 72px;
+    background-color: var(--ink);
+    border-right-width: 2px;
+    border-right-color: var(--bronze);
+}
+.menu-column--wide { width: 760px; }
+
+.menu-title {
+    font-size: 104px; margin: 0 0 0 -4px; padding: 0; flex-shrink: 0;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf");
+}
+.menu-title--small { font-size: 52px; margin-left: -2px; }
+.menu-caption { font-size: 20px; color: var(--cream-dim); margin: 6px 0 0 0; padding: 0; white-space: normal; flex-shrink: 0; }
+.menu-page { flex-grow: 1; flex-shrink: 1; margin-top: 44px; }
+.menu-column--wide .menu-page { margin-top: 18px; }
+.menu-version { font-size: 15px; color: rgba(245, 236, 217, 0.45); margin: 18px 0 0 0; padding: 0; flex-shrink: 0; }
+
+.menu-item {
+    align-self: flex-start;
+    height: 58px; margin: 0; padding: 0 18px 0 0;
+    font-size: 30px; color: var(--cream); -unity-text-align: middle-left;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0; border-left-width: 3px; border-color: rgba(0, 0, 0, 0); border-radius: 0;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf");
+    transition-property: padding-left, color, border-color; transition-duration: 120ms; transition-timing-function: ease-out;
+}
+.menu-item:hover, .menu-item:focus { padding-left: 18px; color: var(--bronze-lit); border-left-color: var(--bronze); }
+.menu-item:active { color: var(--cream); }
+
+.menu-scroll { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.menu-section {
+    font-size: 24px; margin: 22px 0 8px 0; padding: 0;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf");
+}
+
+/* Settings */
+.setting {
+    flex-direction: row; align-items: center; justify-content: space-between; min-height: 46px; margin-right: 18px;
+    border-top-width: 1px; border-top-color: rgba(245, 236, 217, 0.12);
+}
+.setting-name { margin: 0; padding: 0; flex-shrink: 1; white-space: normal; }
+.setting-control { width: 320px; flex-shrink: 0; margin: 0; }
+.setting-switch { margin: 0 18px 0 0; min-height: 46px; align-items: center; border-top-width: 1px; border-top-color: rgba(245, 236, 217, 0.12); }
+.level { flex-direction: row; align-items: center; }
+.level > .unity-base-slider { flex-grow: 1; margin: 0; }
+.level-number { width: 46px; margin: 0; padding: 0; -unity-text-align: middle-right; -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Bold.ttf"); }
+
+.choice { flex-direction: row; }
+.choice-option { flex-grow: 1; flex-basis: 0; height: 34px; margin: 0 0 0 -1px; padding: 0; border-radius: 0; color: var(--cream-dim); }
+.choice-option--on { background-color: var(--bronze); border-color: var(--bronze); color: rgb(24, 22, 18); -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Bold.ttf"); }
+.choice-option:focus { border-color: var(--cream); }
+
+.setting .unity-base-slider__tracker { height: 4px; margin-top: -2px; background-color: rgb(70, 88, 101); border-width: 0; border-radius: 2px; }
+.setting .unity-base-slider__dragger { width: 14px; height: 22px; margin-top: -11px; background-color: var(--bronze); border-width: 0; border-radius: 2px; }
+.setting .unity-base-slider__dragger:hover { background-color: var(--bronze-lit); }
+.setting .unity-base-slider__dragger-border { width: 0; height: 0; border-width: 0; }
+.setting .unity-base-slider:focus .unity-base-slider__dragger { background-color: var(--cream); }
+
+/* How to play */
+.help-body { white-space: normal; color: var(--cream); margin: 0 18px 10px 0; padding: 0; }
+.help-fact { flex-direction: row; align-items: flex-start; margin: 0 18px 0 0; padding: 8px 0; border-top-width: 1px; border-top-color: rgba(245, 236, 217, 0.12); }
+.help-key { width: 130px; flex-shrink: 0; margin: 0; padding: 0; -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Bold.ttf"); }
+.help-card { flex-shrink: 1; flex-grow: 1; flex-basis: 0; white-space: normal; margin: 0; padding: 0; color: var(--cream-dim); }
+.help-cost { flex-direction: row; align-items: center; }
+.help-cost .cost { width: 128px; justify-content: flex-start; }
+.help-cost-text { margin: 0; padding: 0; color: var(--cream-dim); }
+
+/* The panel before a match */
+.map-panel .to-menu { margin: 14px 0 0 0; }
+
+.menu-scroll .unity-scroller--vertical { width: 8px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.menu-scroll .unity-scroller--vertical > .unity-repeat-button { display: none; }
+.menu-scroll .unity-scroller--vertical, .menu-scroll .unity-scroller--vertical .unity-base-slider,
+.menu-scroll .unity-scroller--vertical .unity-base-slider__input, .menu-scroll .unity-scroller--vertical .unity-base-slider__drag-container {
+    width: 8px; min-width: 0; margin: 0; padding: 0; background-color: rgba(0, 0, 0, 0);
+}
+.menu-scroll .unity-scroller--vertical .unity-base-slider__tracker { width: 8px; left: 0; background-color: rgba(245, 236, 217, 0.06); border-width: 0; border-radius: 4px; }
+.menu-scroll .unity-scroller--vertical .unity-base-slider__dragger { width: 8px; left: 0; background-color: rgb(82, 100, 113); border-width: 0; border-radius: 4px; }

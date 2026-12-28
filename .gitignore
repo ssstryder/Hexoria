@@ -1,0 +1,17 @@
+.DS_Store
+/Build/
+/Blender/**/__pycache__/
+*.blend1
+/Hexoria/Library/
+/Hexoria/Temp/
+/Hexoria/Obj/
+/Hexoria/Logs/
+/Hexoria/UserSettings/
+/Hexoria/.vscode/
+/Hexoria/.idea/
+/Hexoria/*.csproj
+/Hexoria/*.sln
+/Hexoria/*.slnx
+.env*
+# 75 MB; Tools/video makes it again. The light 720p film is kept.
+/Video/Hexoria_gameplay_1080p.mp4

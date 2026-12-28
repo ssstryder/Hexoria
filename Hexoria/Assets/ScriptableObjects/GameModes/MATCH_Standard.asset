@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb19dd53ffb7249609796dd500d460b1, type: 3}
+  m_Name: MATCH_Standard
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.MatchRulesDefinition
+  road:
+  - Resource: {fileID: 11400000, guid: 0217bfd453ba94e7bad33098599cfe50, type: 2}
+    Count: 1
+  - Resource: {fileID: 11400000, guid: cd75010b29c8846ada77d6b67d721f37, type: 2}
+    Count: 1
+  settlement:
+  - Resource: {fileID: 11400000, guid: 0217bfd453ba94e7bad33098599cfe50, type: 2}
+    Count: 1
+  - Resource: {fileID: 11400000, guid: cd75010b29c8846ada77d6b67d721f37, type: 2}
+    Count: 1
+  - Resource: {fileID: 11400000, guid: 83ed6914ac6b44e72889bd4b5ededc06, type: 2}
+    Count: 1
+  - Resource: {fileID: 11400000, guid: e2696275dba9f423a8cb4ca9747dad12, type: 2}
+    Count: 1
+  city:
+  - Resource: {fileID: 11400000, guid: 83ed6914ac6b44e72889bd4b5ededc06, type: 2}
+    Count: 2
+  - Resource: {fileID: 11400000, guid: 578fdfeee3b8641f9b5cc47bc0e60af2, type: 2}
+    Count: 3
+  card:
+  - Resource: {fileID: 11400000, guid: 83ed6914ac6b44e72889bd4b5ededc06, type: 2}
+    Count: 1
+  - Resource: {fileID: 11400000, guid: e2696275dba9f423a8cb4ca9747dad12, type: 2}
+    Count: 1
+  - Resource: {fileID: 11400000, guid: 578fdfeee3b8641f9b5cc47bc0e60af2, type: 2}
+    Count: 1
+  roadsPerPlayer: 15
+  settlementsPerPlayer: 5
+  citiesPerPlayer: 4
+  bankPerResource: 19
+  largeTableFrom: 5
+  bankPerResourceLargeTable: 24
+  victoryTarget: 10
+  settlementPoints: 1
+  cityPoints: 2
+  longestRoadMinimum: 5
+  longestRoadPoints: 2
+  watchMinimum: 3
+  watchPoints: 2
+  settlementYield: 1
+  cityYield: 2
+  handLimit: 7
+  raiderSteals: 1
+  bankRatio: 4
+  playerTrading: 1
+  maxOpenOffersPerPlayer: 3
+  dieWeights: 010000000100000001000000010000000100000001000000i
+  cards:
+  - {fileID: 11400000, guid: e8515c077c0f649dab44cf0ee4af87a0, type: 2}
+  - {fileID: 11400000, guid: d590215e134f44122ab3d5d24519b883, type: 2}
+  - {fileID: 11400000, guid: f5674bcb4964a4065b42f7cb037d2d56, type: 2}
+  - {fileID: 11400000, guid: b94c0886e9df346a2a1271442237a577, type: 2}
+  - {fileID: 11400000, guid: 2fb7112d6da6a4fa4bd0b155540a2468, type: 2}

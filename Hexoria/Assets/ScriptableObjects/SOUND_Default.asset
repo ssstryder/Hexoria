@@ -1,0 +1,213 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15de4c8f6183a492baf1b68c67b49088, type: 3}
+  m_Name: SOUND_Default
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.SoundBank
+  sounds:
+  - Id: 0
+    Clips:
+    - {fileID: 8300000, guid: 3c4effcd7b6bf4815ba5c7277379eba6, type: 3}
+    Volume: 0.5
+    PitchSpread: 0.03
+    MinGap: 0.05
+  - Id: 1
+    Clips:
+    - {fileID: 8300000, guid: 814bfa0f8f99e4c8881840a149583965, type: 3}
+    Volume: 0.5
+    PitchSpread: 0.02
+    MinGap: 0.05
+  - Id: 2
+    Clips:
+    - {fileID: 8300000, guid: dd5d9d5d7644c47cb8c25982e4035d28, type: 3}
+    Volume: 0.5
+    PitchSpread: 0.02
+    MinGap: 0.05
+  - Id: 3
+    Clips:
+    - {fileID: 8300000, guid: 4bbd1c8455cb54c9696ae5f36e2c5d64, type: 3}
+    Volume: 0.5
+    PitchSpread: 0.05
+    MinGap: 0.05
+  - Id: 4
+    Clips:
+    - {fileID: 8300000, guid: e41a44e16d9124e5d95e9924ab343815, type: 3}
+    Volume: 0.6
+    PitchSpread: 0
+    MinGap: 0.15
+  - Id: 5
+    Clips:
+    - {fileID: 8300000, guid: f2713797adeb34fe7bcb38b972c2a456, type: 3}
+    Volume: 0.8
+    PitchSpread: 0.04
+    MinGap: 0.05
+  - Id: 6
+    Clips:
+    - {fileID: 8300000, guid: b71a9b76a4bc34789a6e4ee9a487226c, type: 3}
+    - {fileID: 8300000, guid: c03a6954eed3848e7984d61be24ed75a, type: 3}
+    - {fileID: 8300000, guid: d6cfdadf4c5274e57925d98f779034be, type: 3}
+    - {fileID: 8300000, guid: 00396c6cb994f44619eb479ae64dc93a, type: 3}
+    Volume: 0.9
+    PitchSpread: 0.08
+    MinGap: 0.01
+  - Id: 7
+    Clips:
+    - {fileID: 8300000, guid: 94581ac7975ed47f99791f7fc608dabc, type: 3}
+    - {fileID: 8300000, guid: 49b829920ba724e0eb2b1011c749ef19, type: 3}
+    - {fileID: 8300000, guid: 77df93b47f137448a8c7b085b90ab4fe, type: 3}
+    - {fileID: 8300000, guid: e17487a04145d4082a3246e857cabaa3, type: 3}
+    Volume: 0.6
+    PitchSpread: 0.08
+    MinGap: 0.03
+  - Id: 8
+    Clips:
+    - {fileID: 8300000, guid: c253a99883da147c497be7475634cf8d, type: 3}
+    - {fileID: 8300000, guid: c1037c6fd25b24b128ab37dd46aded5b, type: 3}
+    Volume: 0.5
+    PitchSpread: 0.1
+    MinGap: 0.05
+  - Id: 9
+    Clips:
+    - {fileID: 8300000, guid: 583949b9df0034463a24d8fe6644201f, type: 3}
+    Volume: 0.6
+    PitchSpread: 0
+    MinGap: 0.5
+  - Id: 10
+    Clips:
+    - {fileID: 8300000, guid: ef3d76dc606e847fca6b6542d6b09ec9, type: 3}
+    - {fileID: 8300000, guid: 028eba6c9de7d41c59f4395e2a6051d7, type: 3}
+    Volume: 0.8
+    PitchSpread: 0.04
+    MinGap: 0.05
+  - Id: 11
+    Clips:
+    - {fileID: 8300000, guid: 17435923abcd5424fb706e3d12566f9c, type: 3}
+    Volume: 0.8
+    PitchSpread: 0.04
+    MinGap: 0.05
+  - Id: 12
+    Clips:
+    - {fileID: 8300000, guid: fdc842cb8f3b44c8daf1de56b50b2682, type: 3}
+    Volume: 0.9
+    PitchSpread: 0
+    MinGap: 0.05
+  - Id: 13
+    Clips:
+    - {fileID: 8300000, guid: 9ceef718d4e174b32b23418783998300, type: 3}
+    Volume: 0.65
+    PitchSpread: 0
+    MinGap: 0.08
+  - Id: 14
+    Clips:
+    - {fileID: 8300000, guid: eb6ac13cb6e5c4688b962db851a793c2, type: 3}
+    Volume: 0.65
+    PitchSpread: 0
+    MinGap: 0.08
+  - Id: 15
+    Clips:
+    - {fileID: 8300000, guid: f56f3895331e746ecb8c87f90fdf132f, type: 3}
+    Volume: 0.65
+    PitchSpread: 0
+    MinGap: 0.08
+  - Id: 16
+    Clips:
+    - {fileID: 8300000, guid: a811b9d776b704f0c95d45443b923001, type: 3}
+    Volume: 0.65
+    PitchSpread: 0
+    MinGap: 0.08
+  - Id: 17
+    Clips:
+    - {fileID: 8300000, guid: 68f3a6c03cdba4d3e8809e19a8f247d5, type: 3}
+    Volume: 0.65
+    PitchSpread: 0
+    MinGap: 0.08
+  - Id: 18
+    Clips:
+    - {fileID: 8300000, guid: 134dc196c8c454995b2d4607e7135f65, type: 3}
+    Volume: 0.8
+    PitchSpread: 0.04
+    MinGap: 0.05
+  - Id: 19
+    Clips:
+    - {fileID: 8300000, guid: 8d0699ca70077429a8605e179e36e6fd, type: 3}
+    Volume: 0.8
+    PitchSpread: 0.04
+    MinGap: 0.05
+  - Id: 20
+    Clips:
+    - {fileID: 8300000, guid: 7879647625e7d4518aa1467175b780a8, type: 3}
+    Volume: 0.8
+    PitchSpread: 0.04
+    MinGap: 0.05
+  - Id: 21
+    Clips:
+    - {fileID: 8300000, guid: 122ab22d1d2e941598bcfb00afacfa4e, type: 3}
+    Volume: 0.8
+    PitchSpread: 0.04
+    MinGap: 0.05
+  - Id: 22
+    Clips:
+    - {fileID: 8300000, guid: 6ea8cb512984b4714b2aea74dd6b0f98, type: 3}
+    Volume: 0.8
+    PitchSpread: 0.04
+    MinGap: 0.05
+  - Id: 23
+    Clips:
+    - {fileID: 8300000, guid: 65025d196a6644b99b48c28fe34e1cba, type: 3}
+    Volume: 0.7
+    PitchSpread: 0
+    MinGap: 0.3
+  - Id: 24
+    Clips:
+    - {fileID: 8300000, guid: 3c206ccffd25c4ebf8b804f1ec2da907, type: 3}
+    Volume: 0.75
+    PitchSpread: 0
+    MinGap: 0.2
+  - Id: 25
+    Clips:
+    - {fileID: 8300000, guid: d739de8b8458a4976b2c3b1d5f2943f5, type: 3}
+    Volume: 0.5
+    PitchSpread: 0.02
+    MinGap: 0.2
+  - Id: 26
+    Clips:
+    - {fileID: 8300000, guid: aa99198da0fe845069e6f82df5b62a5c, type: 3}
+    Volume: 0.6
+    PitchSpread: 0
+    MinGap: 0.3
+  - Id: 27
+    Clips:
+    - {fileID: 8300000, guid: 03facbf7682b64ff595d368e70635b7e, type: 3}
+    Volume: 0.8
+    PitchSpread: 0
+    MinGap: 0.5
+  - Id: 28
+    Clips:
+    - {fileID: 8300000, guid: 0aea26ef011a24665ab586c55879240e, type: 3}
+    Volume: 0.5
+    PitchSpread: 0
+    MinGap: 0.5
+  - Id: 29
+    Clips:
+    - {fileID: 8300000, guid: d0a20902391f4451fb62a91184b0463a, type: 3}
+    - {fileID: 8300000, guid: e2a64f89569184a91a37714971f9fc2d, type: 3}
+    - {fileID: 8300000, guid: 985fe15b119394fcc8f251ab0f5e1b3e, type: 3}
+    Volume: 0.8
+    PitchSpread: 0.04
+    MinGap: 0.05
+  menu: {fileID: 8300000, guid: df9752b7298734b988a2207365a41266, type: 3}
+  match:
+  - {fileID: 8300000, guid: 450a2c0eab55d48f58f6de2f5a3c9d5d, type: 3}
+  - {fileID: 8300000, guid: 85a7388e97155489c8a83f9cbad61690, type: 3}
+  victory: {fileID: 8300000, guid: 53f8bb3bcd50245ecbd4fb7dea646a70, type: 3}
+  defeat: {fileID: 8300000, guid: 2ad4df38804e9454b82b3d3c3340f2bf, type: 3}
+  sea: {fileID: 8300000, guid: 04449826ce8f34d9e946b25e80047660, type: 3}
+  land: {fileID: 8300000, guid: 6e6362a16eaef45bab53e6a13e461593, type: 3}

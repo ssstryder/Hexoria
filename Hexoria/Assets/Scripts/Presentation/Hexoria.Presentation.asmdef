@@ -1,0 +1,13 @@
+{
+  "name": "Hexoria.Presentation",
+  "rootNamespace": "Hexoria.Presentation",
+  "references": ["Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Runtime","Hexoria.Core","Hexoria.Data","Unity.InputSystem","Unity.Cinemachine","Unity.TextMeshPro"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "noEngineReferences": false
+}

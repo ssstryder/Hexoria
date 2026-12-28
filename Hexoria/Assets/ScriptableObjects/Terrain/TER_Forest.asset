@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec8a3f3448f884cbabaee4c022bd29e1, type: 3}
+  m_Name: TER_Forest
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
+  id: forest
+  displayName: Forest
+  description: Old pines, close-grown and quick to return after felling.
+  resource: {fileID: 11400000, guid: 0217bfd453ba94e7bad33098599cfe50, type: 2}
+  tilePrefabs:
+  - {fileID: 1060032657175676110, guid: b48eb7e5f946c4cdda29cb0c28c43212, type: 3}
+  - {fileID: 3508013142543400782, guid: 359b50c5be8f94f51933e9d8307b4f5b, type: 3}

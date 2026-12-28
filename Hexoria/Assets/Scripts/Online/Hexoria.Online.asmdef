@@ -1,0 +1,13 @@
+{
+  "name": "Hexoria.Online",
+  "rootNamespace": "Hexoria.Online",
+  "references": ["Hexoria.Core","Hexoria.Data","Hexoria.Presentation","Unity.Netcode.Runtime","Unity.Networking.Transport","Unity.Collections","Unity.Services.Core","Unity.Services.Authentication","Unity.Services.Multiplayer"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "noEngineReferences": false
+}

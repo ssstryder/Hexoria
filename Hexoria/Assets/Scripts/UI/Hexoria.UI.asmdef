@@ -1,0 +1,13 @@
+{
+  "name": "Hexoria.UI",
+  "rootNamespace": "Hexoria.UI",
+  "references": ["Hexoria.Core","Hexoria.Data","Hexoria.Presentation","Hexoria.Online"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "noEngineReferences": false
+}

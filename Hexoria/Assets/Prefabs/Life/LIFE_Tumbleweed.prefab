@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &957686554317020817
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4157644203489616742}
+  - component: {fileID: 2699629193095450395}
+  m_Layer: 0
+  m_Name: LIFE_Tumbleweed
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4157644203489616742
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 957686554317020817}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4374942552694975373}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2699629193095450395
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 957686554317020817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ebcc95aa228046e8aef1d7eb97523d9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Hexoria.Presentation::Hexoria.Presentation.Life.Wanderer
+  route: []
+  stepsPerLeg: 1
+  speed: 0.17
+  rest: {x: 0.8, y: 3}
+  ease: 1
+  fixedHeading: 0
+  hopHeight: 0.022
+  hopLength: 0.11
+  head: {fileID: 0}
+  grazeAngle: 62
+  ball: {fileID: 4374942552694975373}
+  ballRadius: 0.042
+--- !u!1001 &9062633775987674153
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4157644203489616742}
+    m_Modifications:
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5348529068647939358, guid: e4f19726164ed465183254cd26eba784, type: 3}
+      propertyPath: m_Name
+      value: ENV_Tumbleweed_01
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e4f19726164ed465183254cd26eba784, type: 3}
+--- !u!4 &4374942552694975373 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4715860850650130340, guid: e4f19726164ed465183254cd26eba784, type: 3}
+  m_PrefabInstance: {fileID: 9062633775987674153}
+  m_PrefabAsset: {fileID: 0}

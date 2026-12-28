@@ -1,0 +1,38 @@
+{
+  "name": "HexoriaControls",
+  "maps": [
+    {
+      "name": "Board",
+      "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1001",
+      "actions": [
+        { "name": "Point", "type": "PassThrough", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1011", "expectedControlType": "Vector2", "processors": "", "interactions": "", "initialStateCheck": true },
+        { "name": "Primary", "type": "Button", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1012", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+        { "name": "Secondary", "type": "Button", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1013", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+        { "name": "Zoom", "type": "Value", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1014", "expectedControlType": "Axis", "processors": "", "interactions": "", "initialStateCheck": false },
+        { "name": "Move", "type": "Value", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1015", "expectedControlType": "Vector2", "processors": "", "interactions": "", "initialStateCheck": true },
+        { "name": "Turn", "type": "Value", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1016", "expectedControlType": "Axis", "processors": "", "interactions": "", "initialStateCheck": true },
+        { "name": "Focus", "type": "Button", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1017", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+        { "name": "Recenter", "type": "Button", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1018", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+        { "name": "Menu", "type": "Button", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1019", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+      ],
+      "bindings": [
+        { "name": "", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1021", "path": "<Pointer>/position", "interactions": "", "processors": "", "groups": "", "action": "Point", "isComposite": false, "isPartOfComposite": false },
+        { "name": "", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1022", "path": "<Pointer>/press", "interactions": "", "processors": "", "groups": "", "action": "Primary", "isComposite": false, "isPartOfComposite": false },
+        { "name": "", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1023", "path": "<Mouse>/rightButton", "interactions": "", "processors": "", "groups": "", "action": "Secondary", "isComposite": false, "isPartOfComposite": false },
+        { "name": "", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1024", "path": "<Mouse>/scroll/y", "interactions": "", "processors": "", "groups": "", "action": "Zoom", "isComposite": false, "isPartOfComposite": false },
+        { "name": "WASD", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1025", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": true, "isPartOfComposite": false },
+        { "name": "up", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1026", "path": "<Keyboard>/w", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": false, "isPartOfComposite": true },
+        { "name": "down", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1027", "path": "<Keyboard>/s", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": false, "isPartOfComposite": true },
+        { "name": "left", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1028", "path": "<Keyboard>/a", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": false, "isPartOfComposite": true },
+        { "name": "right", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1029", "path": "<Keyboard>/d", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": false, "isPartOfComposite": true },
+        { "name": "QE", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1030", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Turn", "isComposite": true, "isPartOfComposite": false },
+        { "name": "negative", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1031", "path": "<Keyboard>/e", "interactions": "", "processors": "", "groups": "", "action": "Turn", "isComposite": false, "isPartOfComposite": true },
+        { "name": "positive", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1032", "path": "<Keyboard>/q", "interactions": "", "processors": "", "groups": "", "action": "Turn", "isComposite": false, "isPartOfComposite": true },
+        { "name": "", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1033", "path": "<Keyboard>/f", "interactions": "", "processors": "", "groups": "", "action": "Focus", "isComposite": false, "isPartOfComposite": false },
+        { "name": "", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1034", "path": "<Keyboard>/r", "interactions": "", "processors": "", "groups": "", "action": "Recenter", "isComposite": false, "isPartOfComposite": false },
+        { "name": "", "id": "6d0b6f0e-2b0f-4f0e-9a37-0c6f1f2a1035", "path": "<Keyboard>/escape", "interactions": "", "processors": "", "groups": "", "action": "Menu", "isComposite": false, "isPartOfComposite": false }
+      ]
+    }
+  ],
+  "controlSchemes": []
+}

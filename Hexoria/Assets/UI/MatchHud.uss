@@ -1,0 +1,212 @@
+/* Which parts belong to the map screen and which to a match */
+.match-side, .match-bottom { display: none; }
+.hud--match .match-side, .hud--match .match-bottom { display: flex; }
+.hud--match .map-panel, .hud--match .footer { display: none; }
+.hud--match { padding: 24px 28px; }
+.hud--match .wordmark { font-size: 30px; }
+
+/* Setup */
+.map-panel .secondary { margin-bottom: 18px; }
+.player-names { border-top-width: 1px; border-top-color: rgba(245, 236, 217, 0.12); padding-top: 14px; }
+.name-row { flex-direction: row; align-items: center; margin-bottom: 8px; }
+.name-field { flex-grow: 1; margin: 0; }
+.partner { margin: 6px 0 14px 0; }
+.partner > .unity-toggle__input { flex-direction: row; align-items: center; }
+.partner .unity-toggle__checkmark {
+    width: 20px; height: 20px; margin-right: 10px;
+    background-color: var(--ink-raised);
+    border-width: 1px; border-color: rgba(194, 145, 90, 0.55); border-radius: 2px;
+    -unity-background-image-tint-color: rgba(0, 0, 0, 0);
+}
+.partner:checked .unity-toggle__checkmark { background-color: var(--bronze); -unity-background-image-tint-color: rgb(24, 22, 18); }
+.partner:focus .unity-toggle__checkmark, .partner:hover .unity-toggle__checkmark { border-color: var(--bronze-lit); }
+.partner .unity-label, .partner .unity-toggle__text { color: var(--cream); }
+
+/* Players */
+.match-side { width: 304px; }
+.score {
+    flex-direction: row; align-items: center;
+    min-height: 66px; margin: 0 0 6px 14px; padding: 0 14px 6px 0;
+    background-color: var(--ink); border-radius: 8px; overflow: hidden;
+    transition-property: background-color, margin-left; transition-duration: 700ms, 220ms;
+}
+.score-crest {
+    width: 66px; align-self: stretch; margin: 0 12px -6px 0; flex-shrink: 0;
+    border-left-width: 6px; border-top-left-radius: 8px; border-bottom-left-radius: 8px;
+    background-size: 58px 58px; background-position: center; background-repeat: no-repeat;
+}
+.score-main { flex-grow: 1; flex-shrink: 1; padding: 5px 0 4px 0; }
+.score-name {
+    font-size: 18px; margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Bold.ttf");
+}
+.score-held { flex-direction: row; align-items: center; margin-top: 2px; }
+.cardface.score-card { width: 15px; height: 21px; margin-right: 5px; }
+.score-count { font-size: 17px; min-width: 24px; margin: 0 8px 0 0; padding: 0; color: var(--cream); }
+.score-count--risk { color: var(--warning); }
+.score-titles { flex-direction: row; flex-wrap: wrap; }
+.score-title {
+    font-size: 13px; margin: 5px 5px 0 0; padding: 1px 7px; color: rgb(24, 22, 18); background-color: var(--bronze-lit); border-radius: 9px;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Bold.ttf");
+}
+.score-points {
+    font-size: 38px; margin: 0; padding: 0; width: 48px; flex-shrink: 0; -unity-text-align: middle-right;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf");
+}
+.score-track { position: absolute; left: 66px; right: 0; bottom: 0; height: 6px; flex-direction: row; }
+.score-step { flex-grow: 1; margin-left: 2px; }
+
+/* Whoever acts steps forward from the others */
+.score--active { background-color: rgb(52, 71, 86); margin-left: 0; }
+.match-buttons { flex-direction: row; justify-content: flex-end; }
+.leave { height: 34px; font-size: 15px; margin-left: 6px; }
+
+/* A deal or a title: the row lights up and fades */
+.score--news { background-color: rgb(120, 92, 58); transition-duration: 60ms, 220ms; }
+
+/* Bottom edge: no panel, the cards lie straight on the table */
+.match-log {
+    width: 300px; flex-shrink: 1; min-width: 190px; align-self: flex-end;
+    font-size: 15px; color: var(--cream); white-space: normal; margin: 0; padding: 0;
+    text-shadow: 0 1px 4px rgba(10, 18, 24, 0.95);
+}
+.prompt-row { flex-direction: row; justify-content: center; align-items: center; margin-bottom: 46px; }
+.prompt {
+    font-size: 24px; margin: 0; padding: 6px 18px;
+    background-color: var(--ink); border-radius: 3px;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf");
+}
+.prompt--warning { color: var(--warning); }
+.dice-result {
+    font-size: 24px; margin: 0 6px 0 0; padding: 6px 14px;
+    background-color: var(--bronze); color: rgb(24, 22, 18); border-radius: 3px;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/IBMPlexSerif-Bold.ttf");
+}
+.action-bar { flex-direction: row; align-items: flex-end; height: 204px; }
+
+/* A playing card. The picture is the whole card, with its own frame and round corners. */
+.cardface { width: 153px; height: 204px; }
+.cardface-art { flex-grow: 1; background-size: 100% 100%; }
+.cardface-badge {
+    position: absolute; right: -8px; top: -8px; min-width: 32px; height: 32px; margin: 0; padding: 0 6px;
+    background-color: var(--bronze); color: rgb(24, 22, 18); border-radius: 16px;
+    border-width: 2px; border-color: rgb(248, 240, 222);
+    font-size: 18px; -unity-text-align: middle-center;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/IBMPlexSerif-Bold.ttf");
+}
+.cardface--development { width: 126px; }
+.cardface--back { width: 143px; }
+.cardface--small { width: 120px; height: 160px; }
+.cardface--large { width: 306px; height: 498px; }
+.cardface--tiny { width: 38px; height: 54px; }
+
+/* The hand */
+.hand { flex-grow: 1; flex-shrink: 1; flex-basis: 0; height: 204px; margin: 0 14px; }
+.hand-slot {
+    position: absolute; left: 0; top: 0; width: 153px; height: 204px; margin: 0; padding: 0;
+    background-color: rgba(0, 0, 0, 0); border-width: 0;
+    transform-origin: 50% 100%;
+    transition-property: translate, rotate; transition-duration: 200ms; transition-timing-function: ease-out;
+}
+.hand-slot--development { width: 126px; }
+.hand-slot--back { width: 143px; }
+.hand-slot > .cardface { transition-property: translate; transition-duration: 160ms; transition-timing-function: ease-out; }
+.hand-slot:hover > .cardface, .hand-slot:focus > .cardface { translate: 0 -34px; }
+.hand-slot--raised > .cardface, .hand-slot--raised:hover > .cardface { translate: 0 -46px; }
+.hand-slot--dealt > .cardface, .hand-slot--dealt:hover > .cardface { translate: 0 260px; }
+.hand-slot:disabled { opacity: 1; }
+.hand-count {
+    position: absolute; left: -20px; top: -40px; width: 40px; height: 34px; margin: 0; padding: 0;
+    background-color: var(--ink); color: var(--cream); border-radius: 17px;
+    font-size: 21px; -unity-text-align: middle-center;
+    transition-property: translate; transition-duration: 200ms; transition-timing-function: ease-out;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/IBMPlexSerif-Bold.ttf");
+}
+.hand-empty { position: absolute; left: 0; right: 0; bottom: 20px; margin: 0; color: var(--cream); -unity-text-align: middle-center; text-shadow: 0 1px 4px rgba(10, 18, 24, 0.95); }
+
+/* What the player can do */
+.actions { flex-direction: row; align-items: stretch; height: 126px; flex-shrink: 0; }
+.build {
+    min-width: 88px; margin: 0 8px 0 0; padding: 7px 8px 8px 8px;
+    flex-direction: column; align-items: center; justify-content: space-between;
+    background-color: rgb(248, 240, 222); border-width: 1px; border-color: rgba(28, 22, 16, 0.55); border-radius: 9px;
+    transition-property: translate, background-color; transition-duration: 120ms;
+}
+.build:hover, .build:focus { translate: 0 -6px; border-color: var(--bronze); }
+.build-name { font-size: 15px; margin: 0; padding: 0; color: rgb(38, 30, 22); -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf"); }
+.build:disabled { opacity: 1; background-color: rgba(20, 31, 40, 0.80); border-color: rgba(194, 145, 90, 0.35); }
+.build:disabled > .build-name { color: var(--cream-dim); }
+.build:disabled > .build-icon, .build:disabled > .cardface, .build:disabled > .cost { opacity: 0.62; }
+.build-icon { width: 58px; height: 52px; background-size: contain; background-position: center; }
+.build--active { border-color: var(--bronze); border-width: 3px; padding: 5px 6px 6px 6px; translate: 0 -10px; }
+.cost { flex-direction: row; justify-content: center; }
+.cost-icon { width: 21px; height: 21px; margin: 0 1px; background-size: contain; background-position: center; }
+.turn-buttons { width: 128px; justify-content: space-between; }
+.turn-buttons > .secondary { height: 46px; font-size: 17px; }
+.turn-buttons > .primary { height: 72px; font-size: 18px; }
+
+/* The card everybody looks at for a moment */
+.card-stage {
+    position: absolute; right: 28px; bottom: 162px; width: 292px; align-items: center;
+    opacity: 0; translate: 0 20px;
+    transition-property: opacity, translate; transition-duration: 260ms; transition-timing-function: ease-out;
+}
+.card-stage--shown { opacity: 1; translate: 0 0; }
+.card-stage .cardface { width: 172px; height: 280px; }
+.card-stage-caption {
+    margin: 0 0 8px 0; padding: 4px 12px; background-color: var(--ink); border-radius: 3px;
+    max-width: 292px; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Dialogs */
+.dialog-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: flex-end; padding-bottom: 330px; padding-right: 300px; }
+.dialog-layer--center { justify-content: center; padding-bottom: 120px; }
+.dialog { min-width: 420px; max-width: 1420px; }
+.dialog .title { margin-bottom: 6px; }
+.title--large { font-size: 40px; }
+.dialog .body { max-width: 520px; margin-bottom: 14px; }
+.dialog .fact { min-width: 420px; }
+.dialog .fact .value { margin-left: 30px; }
+.standing { justify-content: flex-start; align-items: center; }
+.standing .key { flex-grow: 1; color: var(--cream); }
+.dialog-row { flex-direction: row; justify-content: flex-end; margin-top: 16px; }
+.dialog-row > .unity-button { margin-left: 8px; height: 42px; padding: 0 18px; }
+.choices { flex-direction: row; flex-wrap: wrap; }
+.choices > .unity-button { margin: 0 8px 8px 0; height: 42px; padding: 0 16px; }
+
+/* Picking cards */
+.card-row { flex-direction: row; }
+.card-row > .cardface { margin: 8px 12px 0 0; }
+.pick { width: 120px; margin-right: 9px; align-items: center; }
+.pick-card {
+    width: 120px; height: 160px; margin: 8px 0 0 0; padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 7px;
+    transition-property: translate; transition-duration: 110ms;
+}
+.card-row > .pick-card { margin-right: 9px; }
+.pick-card:hover, .pick-card:focus { translate: 0 -5px; }
+.pick-card:disabled { opacity: 1; }
+.pick--off > .pick-card { opacity: 0.35; }
+.pick-less {
+    width: 120px; height: 28px; margin: 6px 0 0 0; padding: 0; font-size: 18px;
+    background-color: var(--ink-raised); color: var(--cream); border-width: 1px; border-color: rgba(194, 145, 90, 0.55); border-radius: 4px;
+}
+.pick-less:hover, .pick-less:focus { border-color: var(--bronze-lit); }
+.pick-caption { font-size: 14px; color: var(--cream-dim); margin: 3px 0 0 0; padding: 0; }
+
+/* A trade is two sides of a table. They stand below each other where the window is narrow. */
+.trade-table { flex-direction: row; flex-wrap: wrap; margin-top: 8px; }
+.trade-side { background-color: var(--ink-raised); border-radius: 6px; padding: 10px 7px 10px 16px; margin: 0 12px 12px 0; }
+.trade-side--plain { min-width: 190px; padding-bottom: 14px; }
+.trade-title { font-size: 18px; margin: 0; padding: 0; -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf"); }
+.card-spread { flex-direction: row; align-items: stretch; }
+.card-side { margin-left: 26px; min-width: 300px; justify-content: center; }
+.card-side .body { max-width: 460px; }
+.partners { flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+.partners > .key { margin: 0 14px 8px 0; }
+.partners .partner { margin: 0 14px 8px 0; padding: 4px 10px 4px 10px; border-left-width: 5px; border-radius: 2px; background-color: var(--ink-raised); }
+
+/* Narrow windows: the cards in dialogs are smaller, so both sides of a trade fit next to each other */
+.hud--narrow .pick { width: 80px; }
+.hud--narrow .pick-card { width: 80px; height: 107px; }
+.hud--narrow .pick-less { width: 80px; }
+.hud--narrow .cardface--small { width: 80px; height: 107px; }

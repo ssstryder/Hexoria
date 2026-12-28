@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hexoria, um jogo de tabuleiro em 3D</title>
+<meta name="description">
+<style>
+@font-face { font-family: Young; src: url({{font:YoungSerif-Regular}}); }
+@font-face { font-family: Instrument; src: url({{font:InstrumentSans-Regular}}); }
+@font-face { font-family: Instrument; font-weight: 700; src: url({{font:InstrumentSans-Bold}}); }
+:root {
+  --sea: #174860; --deep: #113648; --shallow: #2f8d98; --foam: #dcebe6;
+  --sand: #ecd9a6; --ink: #16242c; --cream: #fbf3df; --bronze: #d29d5f;
+  --side: max(24px, calc((100vw - 1160px) / 2));
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--sea); color: var(--cream); font: 18px/1.55 Instrument, sans-serif; overflow-x: hidden; }
+h1, h2, h3 { font-family: Young, serif; font-weight: 400; line-height: 1.12; text-wrap: balance; }
+h2 { font-size: clamp(32px, 4.4vw, 50px); }
+h3 { font-size: 25px; }
+p { max-width: 62ch; text-wrap: pretty; }
+img, svg, video { display: block; max-width: 100%; }
+a, button { font: inherit; }
+:focus-visible { outline: 3px solid #ffd79a; outline-offset: 3px; }
+section { padding: 84px var(--side); }
+section > h2 + p { margin-top: 16px; }
+.button { display: inline-block; padding: 13px 24px; border: 2px solid var(--bronze); border-radius: 5px; background: var(--bronze); color: var(--ink); font-weight: 700; text-decoration: none; cursor: pointer; }
+.button.quiet { background: rgba(17,54,72,.75); color: var(--cream); }
+.button:hover { filter: brightness(1.1); }
+.button:active { transform: translateY(2px); }
+
+/* Opening: the island itself, with the title out at sea */
+.opening { position: relative; min-height: min(100vh, 900px); padding-block: 48px; display: flex; align-items: center; overflow: hidden; }
+.opening img { position: absolute; top: 50%; right: -12vw; width: 87vw; min-width: 1000px; max-width: none; transform: translateY(-50%);
+  -webkit-mask: linear-gradient(90deg, transparent 0, #000 22%), linear-gradient(transparent, #000 9%, #000 91%, transparent); -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent 0, #000 22%), linear-gradient(transparent, #000 9%, #000 91%, transparent); mask-composite: intersect; }
+.opening div { position: relative; max-width: min(440px, 33vw); }
+h1 { font-size: clamp(66px, 7.9vw, 122px); line-height: .95; letter-spacing: -.02em; }
+.opening p { margin: 22px 0 28px; font-size: 20px; }
+.opening .button { margin: 0 8px 10px 0; }
+
+/* Film */
+.film { padding-top: 40px; }
+.film video { width: 100%; margin-top: 28px; aspect-ratio: 16 / 9; background: var(--deep); border-radius: 6px; }
+.film .problem { margin-top: 12px; }
+
+/* Dice */
+.try { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 56px; align-items: center; background: var(--deep); }
+.try .island { grid-row: 1 / 3; }
+.try .words { align-self: end; }
+.try .words p { margin-top: 14px; }
+.table { align-self: start; }
+.throw { display: flex; align-items: center; gap: 12px; }
+.die { width: 52px; height: 52px; flex: none; }
+.die.rolling { animation: roll .5s ease-out; }
+@keyframes roll { from { transform: rotate(-200deg) translateY(-34px); } }
+#said { min-height: 5em; margin-top: 16px; }
+.hand { display: flex; min-height: 148px; padding: 12px 0 0; }
+.hand img { width: 92px; border-radius: 7px; margin-right: calc(var(--lap, 0) * -1px); box-shadow: -3px 2px 6px rgba(0,0,0,.35); transform-origin: 50% 160%; transform: rotate(var(--turn, 0deg)); }
+.hand img.new { animation: deal .45s ease-out; }
+@keyframes deal { from { transform: translateY(-60px) rotate(12deg); opacity: 0; } }
+.tile { transition: opacity .3s, transform .3s; }
+.rolled .tile:not(.paid) { opacity: .42; }
+.tile .edge { fill: none; stroke: transparent; stroke-width: .09; }
+.tile.paid .edge { stroke: #fff6d8; }
+.num { font: .4px Young, serif; text-anchor: middle; }
+
+/* Land: the parts about things that can be held */
+.land { position: relative; background: var(--sand); color: var(--ink); padding-block: 110px; }
+.land + .land { padding-top: 0; }
+.shore { position: absolute; left: 0; width: 100%; height: 46px; }
+.shore.top { top: -1px; } .shore.bottom { bottom: -1px; transform: scaleY(-1); }
+
+.turn { list-style: none; padding: 0; margin-top: 36px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px; counter-reset: step; }
+.turn li { counter-increment: step; }
+.turn h3::before { content: counter(step) ". "; }
+.turn p { margin-top: 10px; }
+
+table { width: 100%; margin-top: 28px; border-collapse: collapse; }
+th, td { padding: 13px 14px 13px 0; text-align: left; border-bottom: 2px solid rgba(22,36,44,.16); }
+thead th { font-size: 16px; padding-block: 6px; }
+tbody th { font: 25px Young, serif; }
+td.piece { width: 100px; } td.piece img { height: 74px; }
+.cost { display: flex; flex-wrap: wrap; gap: 4px; } .cost img { width: 42px; }
+
+.fan { display: flex; justify-content: center; margin: 48px 0 34px; padding: 0; list-style: none; }
+.fan li { flex: 0 1 236px; margin: 0 -10px; transform: translateY(calc(var(--n) * var(--n) * 9px)) rotate(calc(var(--n) * 4.5deg)); transition: transform .2s; }
+.fan li:hover { transform: translateY(-14px); z-index: 1; }
+.fan img { width: 100%; border-radius: 14px; box-shadow: 0 6px 14px rgba(60,38,8,.38); }
+.fan span { display: block; margin-top: 12px; text-align: center; font-weight: 700; line-height: 1.25; }
+.fan small { display: block; font-size: 16px; font-weight: 400; }
+
+.cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px; margin-top: 38px; padding: 0; list-style: none; }
+.cards img { width: 100%; border-radius: 12px; box-shadow: 0 6px 14px rgba(60,38,8,.38); }
+.cards h3 { margin-top: 18px; }
+.cards p { margin-top: 6px; font-size: 16.5px; line-height: 1.45; }
+.backs { display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: center; margin-top: 76px; }
+.backs p { margin-top: 12px; }
+.backs div + div { display: flex; }
+.backs img { width: 200px; border-radius: 12px; box-shadow: 0 6px 14px rgba(60,38,8,.38); }
+.backs img:first-child { transform: rotate(-5deg); } .backs img + img { transform: rotate(4deg) translateX(-8px); }
+
+.more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px; margin-top: 34px; }
+.more p { margin-top: 10px; }
+
+.phones { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 56px; align-items: center; background: var(--deep); }
+.phones p { margin-top: 16px; }
+.phones ol { margin-top: 18px; padding-left: 1.3em; } .phones li { margin-top: 6px; max-width: 56ch; }
+.screens { display: flex; gap: 20px; }
+.screens img { width: 262px; border: 7px solid #0a1a22; border-radius: 26px; }
+
+.maps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px; margin-top: 38px; padding: 0; list-style: none; align-items: end; }
+.maps svg { width: 100%; }
+.maps h3 { margin-top: 16px; font-size: 21px; }
+.maps p { font-size: 16.5px; }
+footer { padding: 34px var(--side) 60px; background: var(--deep); }
+
+@media (max-width: 900px) {
+  section { padding-block: 60px; }
+  .land { padding-block: 90px; }
+  .opening { display: block; min-height: 0; padding-top: 74vw; }
+  .opening div { max-width: 440px; }
+  .opening img { top: 0; right: auto; left: 50%; width: 134vw; min-width: 0; transform: translateX(-50%); -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
+  .try, .phones, .turn, .more, .backs { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .try .island { grid-row: auto; order: 1; } .try .table { order: 2; }
+  .fan, .cards, .screens { display: flex; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--side) * -1); padding: 6px var(--side) 22px; gap: 18px; }
+  .fan li, .cards li { flex: 0 0 min(58vw, 230px); margin: 0; transform: none; scroll-snap-align: center; }
+  .fan li:hover { transform: none; }
+  .screens img { width: min(66vw, 262px); flex: none; }
+  .backs img { width: 40vw; max-width: 200px; }
+  .maps { grid-template-columns: repeat(2, 1fr); }
+  .piece { display: none; }
+  tbody th { font-size: 21px; } .cost img { width: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<section class="opening">
+  <img src="{{img:island}}" alt="A ilha de Hexoria vista de cima: florestas, searas, pastos, pedreiras de barro e montanhas em hexágonos, rodeados de mar">
+  <div>
+    <h1>Hexoria</h1>
+    <p>Um jogo de tabuleiro em 3D para 2 a 6 pessoas. Povoam uma ilha, juntam recursos, trocam uns com os outros e constroem. Ganha quem chegar primeiro aos 10 pontos.</p>
+    <a class="button" href="#video">Ver o vídeo</a><a class="button quiet" href="#dados">Lançar os dados</a>
+  </div>
+</section>
+
+<section class="film" id="video">
+  <h2>Uma partida em 70 segundos</h2>
+  <p>Quatro jogadores, da construção da ilha à vitória. O vídeo tem música.</p>
+  <video id="film" controls playsinline preload="metadata" poster="{{img:poster}}" aria-label="Vídeo de uma partida de Hexoria"></video>
+  <p class="problem" id="film-problem" hidden>Este navegador não conseguiu abrir o vídeo. Abre a página no Safari, Chrome, Edge ou Firefox.</p>
+</section>
+
+<section class="try" id="dados">
+  <div class="words">
+    <h2>Lança os dados</h2>
+    <p>Cada região tem um número. Quando esse número sai, quem tem uma vila ao lado recebe 1 recurso, e quem tem uma cidade recebe 2. As tuas peças são as azuis.</p>
+  </div>
+  <svg class="island" id="island" viewBox="-4.75 -4.4 9.5 8.8" role="img" aria-label="Ilha de exemplo com as tuas duas vilas e uma cidade em azul"></svg>
+  <div class="table">
+    <div class="throw">
+      <svg class="die" viewBox="0 0 10 10" aria-hidden="true"></svg><svg class="die" viewBox="0 0 10 10" aria-hidden="true"></svg>
+      <button class="button" id="roll">Lançar</button>
+    </div>
+    <p id="said" aria-live="polite">Experimenta: vê que regiões pagam e o que te calha na mão.</p>
+    <div class="hand" id="hand"></div>
+  </div>
+</section>
+
+<section class="land">
+  {{shore:deep}}
+  <h2>A tua vez</h2>
+  <p>No início, cada pessoa coloca uma vila e uma estrada, e depois outra vez pela ordem inversa. A segunda vila dá logo os primeiros recursos.</p>
+  <ol class="turn">
+    <li><h3>Lança</h3><p>As regiões com o número que saiu pagam a todos os que lá têm vilas ou cidades, não só a ti.</p></li>
+    <li><h3>Troca e constrói</h3><p>Negoceia com os outros jogadores ou com o banco e gasta os recursos em estradas, vilas, cidades e cartas, pela ordem que quiseres.</p></li>
+    <li><h3>Termina</h3><p>Passa a vez. Se chegaste aos 10 pontos durante a tua vez, ganhaste.</p></li>
+  </ol>
+</section>
+
+<section class="land">
+  <h2>O que podes construir</h2>
+  <table>
+    <thead><tr><td class="piece"></td><th scope="col">Construção</th><th scope="col">Custa</th><th scope="col">Vale</th></tr></thead>
+    <tbody>
+      <tr><td class="piece"><img src="{{phone:ICO_Road}}" alt=""></td><th scope="row">Estrada</th><td><div class="cost">{{cost:Timber Clay}}</div></td><td>Leva-te mais longe</td></tr>
+      <tr><td class="piece"><img src="{{phone:PCE_Settlement_1}}" alt=""></td><th scope="row">Vila</th><td><div class="cost">{{cost:Timber Clay Grain Wool}}</div></td><td>1 ponto</td></tr>
+      <tr><td class="piece"><img src="{{phone:PCE_City_1}}" alt=""></td><th scope="row">Cidade</th><td><div class="cost">{{cost:Grain Grain Ore Ore Ore}}</div></td><td>2 pontos, no lugar de uma vila</td></tr>
+      <tr><td class="piece"><img src="{{phone:CARD_BackDevelopment}}" alt=""></td><th scope="row">Carta</th><td><div class="cost">{{cost:Grain Wool Ore}}</div></td><td>Uma surpresa do baralho</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="land">
+  <h2>As cartas de recurso</h2>
+  <p>São a tua mão. Cada tipo de região produz um recurso; só o deserto não dá nada.</p>
+  <ul class="fan">
+    <li style="--n:-2"><img src="{{card:Timber}}" alt="Carta verde com troncos e pinheiros"><span>Timber<small>Madeira, das florestas</small></span></li>
+    <li style="--n:-1"><img src="{{card:Clay}}" alt="Carta vermelha com tijolos"><span>Clay<small>Barro, das pedreiras</small></span></li>
+    <li style="--n:0"><img src="{{card:Grain}}" alt="Carta dourada com um molho de trigo"><span>Grain<small>Trigo, das searas</small></span></li>
+    <li style="--n:1"><img src="{{card:Wool}}" alt="Carta verde-clara com uma ovelha"><span>Wool<small>Lã, dos pastos</small></span></li>
+    <li style="--n:2"><img src="{{card:Ore}}" alt="Carta cinzenta com rochas"><span>Ore<small>Minério, das montanhas</small></span></li>
+  </ul>
+</section>
+
+<section class="land">
+  <h2>As cartas de desenvolvimento</h2>
+  <p>Compram-se sem saber o que vai sair. Podes jogar uma por vez, antes ou depois de lançares os dados, mas nunca na vez em que a compraste.</p>
+  <ul class="cards">
+    <li><img src="{{card:Patrol}}" alt="Carta Patrol, com um cavaleiro"><h3>Patrol</h3><p>Muda os salteadores de sítio e rouba 1 recurso a um vizinho deles.</p></li>
+    <li><img src="{{card:RoadCrew}}" alt="Carta Road Crew, com uma estrada de pedra"><h3>Road Crew</h3><p>Constrói 2 estradas de graça.</p></li>
+    <li><img src="{{card:Windfall}}" alt="Carta Windfall"><h3>Windfall</h3><p>Tira do banco 2 recursos à tua escolha.</p></li>
+    <li><img src="{{card:Levy}}" alt="Carta Levy, com um baú de moedas"><h3>Levy</h3><p>Diz um recurso. Cada um dos outros jogadores dá-te até 2 desse recurso.</p></li>
+    <li><img src="{{card:Landmark}}" alt="Carta Landmark, com um castelo"><h3>Landmark</h3><p>Vale 1 ponto. Não se joga: fica em segredo até ganhares.</p></li>
+  </ul>
+  <div class="backs">
+    <div><h3>Os versos</h3><p>Os outros jogadores só veem quantas cartas tens de cada baralho. O verso da esquerda é o dos recursos e o da direita é o das cartas de desenvolvimento.</p></div>
+    <div><img src="{{card:Back}}" alt="Verso verde das cartas de recurso"><img src="{{card:BackDevelopment}}" alt="Verso vermelho das cartas de desenvolvimento"></div>
+  </div>
+</section>
+
+<section class="land">
+  <h2>O que muda uma partida</h2>
+  <div class="more">
+    <div><h3>Os salteadores</h3><p>Quando sai um 7, ninguém recebe. Quem tem mais de 7 cartas perde metade. Quem lançou leva os salteadores para outra região, que deixa de produzir, e rouba 1 recurso a alguém que lá esteja.</p></div>
+    <div><h3>As trocas</h3><p>Podes propor uma troca a quem quiseres; os outros aceitam, recusam ou fazem uma contraproposta. O banco troca 4 iguais por 1. Com uma vila num porto pagas só 3, ou 2 do recurso desse porto.</p></div>
+    <div><h3>Os títulos</h3><p>Great Road é de quem tiver a estrada mais longa, com 5 troços ou mais. Night Watch é de quem jogar mais cartas Patrol, a partir de 3. Cada título vale 2 pontos e pode ser tirado por outro jogador.</p></div>
+  </div>
+  {{shore:deep bottom}}
+</section>
+
+<section class="phones">
+  <div>
+    <h2>O telemóvel é a tua mão</h2>
+    <p>O computador ou a televisão mostra a ilha a todos. Cada pessoa joga no seu telemóvel, onde só ela vê as suas cartas. Não é preciso instalar nada.</p>
+    <ol>
+      <li>No computador, escolhe “Local, with phones”.</li>
+      <li>Cada pessoa lê o código QR com a câmara e escreve o nome.</li>
+      <li>Quando todos estiverem sentados, começa a partida.</li>
+    </ol>
+    <p>Os telemóveis têm de estar na mesma rede Wi-Fi que o computador. No modo “Multiplayer”, cada pessoa joga no seu computador, com todos ligados à mesma rede.</p>
+  </div>
+  <div class="screens">
+    <img src="{{img:phone1}}" alt="Ecrã do telemóvel ao escolher o sítio da primeira vila">
+    <img src="{{img:phone2}}" alt="Ecrã do telemóvel durante a vez: a ilha, as construções possíveis e a mão de cartas">
+  </div>
+</section>
+
+<section>
+  <h2>Uma ilha para cada mesa</h2>
+  <p>O mapa cresce com o número de jogadores, e as regiões e os números são baralhados em cada partida.</p>
+  <ul class="maps" id="maps"></ul>
+</section>
+
+<footer><p>Hexoria está em desenvolvimento. Ainda não há adversários controlados pelo computador, e jogar pela internet ainda não está disponível. Os textos dentro do jogo estão em inglês.</p></footer>
+
+<script type="text/plain" id="film-data">{{video}}</script>
+<script>
+const PICTURES = {{pictures}};
+const NS = 'http://www.w3.org/2000/svg';
+const draw = (parent, name, values, text) => { const e = document.createElementNS(NS, name); for (const k in values) e.setAttribute(k, values[k]); if (text != null) e.textContent = text; parent.append(e); return e; };
+const place = (q, r) => ({ x: Math.sqrt(3) * (q + r / 2), y: 1.5 * r });
+const hexagon = (x, y, size) => [0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI / 3 * i + Math.PI / 6; return (x + size * Math.cos(a)).toFixed(3) + ',' + (y + size * Math.sin(a)).toFixed(3); }).join(' ');
+
+// The video travels inside this file. Browsers play it best as a file of its own, so it is unpacked here.
+addEventListener('load', () => setTimeout(async () => {
+  const film = document.getElementById('film'), data = document.getElementById('film-data');
+  const failed = () => { document.getElementById('film-problem').hidden = false; };
+  film.addEventListener('error', failed);
+  if (!data) { if (film.error) failed(); return; }   // the online page has the video as a file
+  try {
+    const bytes = Uint8Array.from(atob(data.textContent), c => c.charCodeAt(0));
+    data.remove();
+    film.src = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+  } catch { failed(); }
+}, 50));
+
+// The island for the dice
+const NAMES = { timber: ['madeira', 'floresta'], clay: ['barro', 'pedreira'], grain: ['trigo', 'seara'], wool: ['lã', 'pasto'], ore: ['minério', 'montanha'] };
+const ORDER = Object.keys(NAMES);
+const CARD = { timber: 'Timber', clay: 'Clay', grain: 'Grain', wool: 'Wool', ore: 'Ore' };
+const LAYOUT = [
+  [-2, 0, 'grain 5,timber 8,ore 4'], [-1, -1, 'wool 11,clay 3,grain 10,wool 6'], [0, -2, 'timber 6,ore 9,desert 0,timber 4,clay 9'],
+  [1, -2, 'clay 12,wool 10,grain 8,ore 3'], [2, -2, 'wool 5,timber 2,grain 11']];
+const tiles = LAYOUT.flatMap(([r, start, row]) => row.split(',').map((t, i) => { const [kind, number] = t.split(' '); return { q: start + i, r, kind, number: +number, ...place(start + i, r) }; }));
+const tile = (q, r) => tiles.find(t => t.q === q && t.r === r);
+// [team, is a city, the three regions around it; the road leaves between the first two]
+const PIECES = [
+  [1, false, [0, 1], [-1, 1], [-1, 2]], [1, true, [-1, 0], [0, -1], [-1, -1]], [1, false, [-2, 0], [-1, 0], [-2, 1]],
+  [0, false, [2, -1], [1, -1], [2, -2]], [2, false, [2, 0], [1, 0], [1, 1]]].map(([team, city, ...around]) => {
+  const near = around.map(a => tile(...a));
+  return { team, city, near, x: near.reduce((n, t) => n + t.x, 0) / 3, y: near.reduce((n, t) => n + t.y, 0) / 3 };
+});
+const island = document.getElementById('island');
+for (const [size, colour] of [[1.36, '#2f8d98'], [1.2, '#e6d09a']]) for (const t of tiles) draw(island, 'polygon', { points: hexagon(t.x, t.y, size), fill: colour });
+const picture = (parent, name, x, y, size) => draw(parent, 'image', { href: PICTURES[name], x: x - size / 2, y: y - size / 2, width: size, height: size });
+for (const t of tiles) {
+  t.mark = draw(island, 'g', { class: 'tile' });
+  picture(t.mark, 'HEX_' + t.kind, t.x, t.y, {{span}});
+  draw(t.mark, 'polygon', { points: hexagon(t.x, t.y, .93), class: 'edge' });
+  if (!t.number) continue;
+  draw(t.mark, 'circle', { cx: t.x, cy: t.y, r: .37, fill: '#fbf3df', stroke: '#c79a5c', 'stroke-width': .04 });
+  const red = t.number === 6 || t.number === 8 ? '#b3261e' : '#16242c', pips = 6 - Math.abs(7 - t.number);
+  draw(t.mark, 'text', { x: t.x, y: t.y + .09, class: 'num', fill: red }, t.number);
+  for (let i = 0; i < pips; i++) draw(t.mark, 'circle', { cx: t.x + (i - (pips - 1) / 2) * .08, cy: t.y + .22, r: .028, fill: red });
+}
+for (const p of PIECES) {
+  const [a, b] = p.near, x2 = a.x + b.x - p.x, y2 = a.y + b.y - p.y, end = { x1: p.x + (x2 - p.x) * .18, y1: p.y + (y2 - p.y) * .18, x2: p.x + (x2 - p.x) * .82, y2: p.y + (y2 - p.y) * .82, 'stroke-linecap': 'round' };
+  draw(island, 'line', { ...end, stroke: '#16242c', 'stroke-width': .24 }); 
+  const x = (p.x + x2) / 2, y = (p.y + y2) / 2;
+  picture(island, 'PCE_Road_' + p.team, x, y, .86).setAttribute('transform', `rotate(${Math.atan2(y2 - p.y, x2 - p.x) * 180 / Math.PI} ${x} ${y})`);
+}
+for (const p of PIECES) picture(island, (p.city ? 'PCE_City_' : 'PCE_Settlement_') + p.team, p.x, p.y - .16, .95);
+let raided = tiles.find(t => t.kind === 'desert');
+const raiders = picture(island, 'PCE_Raider', 0, 0, .95);
+const sendRaiders = t => { raided = t; raiders.setAttribute('x', t.x + .42 - .475); raiders.setAttribute('y', t.y - .2 - .475); };
+sendRaiders(raided);
+
+const PIPS = { 1: [[5, 5]], 2: [[3, 3], [7, 7]], 3: [[2.7, 2.7], [5, 5], [7.3, 7.3]], 4: [[3, 3], [7, 3], [3, 7], [7, 7]], 5: [[2.7, 2.7], [7.3, 2.7], [5, 5], [2.7, 7.3], [7.3, 7.3]], 6: [[3, 2.5], [7, 2.5], [3, 5], [7, 5], [3, 7.5], [7, 7.5]] };
+const dice = [...document.querySelectorAll('.die')];
+function face(die, n) {
+  die.replaceChildren();
+  draw(die, 'rect', { x: .3, y: .3, width: 9.4, height: 9.4, rx: 1.8, fill: '#fbf3df' });
+  for (const [cx, cy] of PIPS[n]) draw(die, 'circle', { cx, cy, r: .95, fill: '#16242c' });
+}
+face(dice[0], 3); face(dice[1], 5);
+
+let hand = [];
+function showHand(fresh) {
+  const box = document.getElementById('hand'), n = hand.length, room = box.clientWidth - 140;  // the outer cards lean outwards
+  const lap = n > 1 ? Math.max(24, 92 - room / (n - 1)) : 0;
+  box.replaceChildren(...hand.map((c, i) => {
+    const e = new Image(); e.src = PICTURES['CARD_' + CARD[c.kind]]; e.alt = NAMES[c.kind][0];
+    e.style.setProperty('--lap', lap); e.style.setProperty('--turn', (n > 1 ? (i - (n - 1) / 2) * Math.min(3, 16 / n) : 0) + 'deg');
+    if (fresh.includes(c)) e.className = 'new';
+    return e;
+  }));
+}
+const list = items => items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' e ' + items.at(-1);
+const TARGETS = tiles.filter(t => PIECES.some(p => p.team !== 1 && p.near.includes(t)) && !PIECES.some(p => p.team === 1 && p.near.includes(t)));
+
+document.getElementById('roll').addEventListener('click', () => {
+  const thrown = dice.map(() => 1 + Math.floor(Math.random() * 6)), sum = thrown[0] + thrown[1];
+  dice.forEach((d, i) => { face(d, thrown[i]); d.classList.remove('rolling'); d.getBoundingClientRect(); d.classList.add('rolling'); });
+  let said, fresh = [];
+  island.classList.add('rolled');
+  for (const t of tiles) t.mark.classList.toggle('paid', t.number === sum && t !== raided);
+  if (sum === 7) {
+    const lost = hand.length > 7 ? Math.floor(hand.length / 2) : 0;
+    for (let i = 0; i < lost; i++) hand.splice(Math.floor(Math.random() * hand.length), 1);
+    const open = TARGETS.filter(t => t !== raided), to = open[Math.floor(Math.random() * open.length)];
+    sendRaiders(to);
+    const stolen = ORDER[Math.floor(Math.random() * 5)]; fresh = [{ kind: stolen }];
+    said = `Saiu 7. Ninguém recebe${lost ? `, e como tinhas mais de 7 cartas perdeste ${lost}` : ''}. Os salteadores foram para outra região e roubaste 1 carta: ${NAMES[stolen][0]}.`;
+  } else {
+    const gains = [];
+    for (const p of PIECES) if (p.team === 1) for (const t of p.near) if (t.number === sum && t !== raided) {
+      const n = p.city ? 2 : 1; gains.push(`${n} de ${NAMES[t.kind][0]}, pela tua ${p.city ? 'cidade' : 'vila'}`);
+      for (let i = 0; i < n; i++) fresh.push({ kind: t.kind });
+    }
+    const blocked = raided.number === sum ? ' Uma das regiões não paga, porque tem lá os salteadores.' : '';
+    said = (gains.length ? `Saiu ${sum}. Recebes ${list(gains)}.` : `Saiu ${sum}. Desta vez não recebes nada: não tens peças junto a esse número.`) + blocked;
+  }
+  hand = [...hand, ...fresh].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+  document.getElementById('said').textContent = said;
+  showHand(fresh);
+});
+addEventListener('resize', () => showHand([]));
+
+// The real outlines of the five maps
+const MAPS = [
+  [2, 'Twin Shores', [[-1, -1, 4], [0, -2, 5], [1, -2, 4]]], [3, 'Three Bays', [[-2, 0, 3], [-1, -1, 4], [0, -2, 5], [1, -2, 4]]],
+  [4, 'Heartland', [[-2, 0, 3], [-1, -1, 4], [0, -2, 5], [1, -2, 4], [2, -2, 3]]], [5, 'Broad Reach', [[-2, 0, 4], [-1, -1, 5], [0, -2, 6], [1, -2, 5], [2, -2, 4]]],
+  [6, 'Great Continent', [[-2, -1, 5], [-1, -2, 6], [0, -3, 7], [1, -3, 6], [2, -3, 5]]]];
+const COLOURS = ['#4f8f3a', '#e0b13e', '#9ccc5c', '#cc6238', '#7d8894'];
+for (const [players, name, rows] of MAPS) {
+  const spots = rows.flatMap(([r, start, count]) => Array.from({ length: count }, (_, i) => place(start + i, r)));
+  const mid = (k) => (Math.min(...spots.map(s => s[k])) + Math.max(...spots.map(s => s[k]))) / 2;
+  const item = document.createElement('li'), high = rows.length * 1.5 + 1.3;
+  const svg = draw(item, 'svg', { viewBox: `${mid('x') - 6.5} ${mid('y') - high / 2} 13 ${high}`, 'aria-hidden': 'true' });
+  for (const s of spots) draw(svg, 'polygon', { points: hexagon(s.x, s.y, 1.22), fill: '#e6d09a' });
+  spots.forEach((s, i) => draw(svg, 'polygon', { points: hexagon(s.x, s.y, .9), fill: i === spots.length >> 1 ? '#f0dfae' : COLOURS[(i * 7 + (i >> 2)) % 5] }));
+  item.insertAdjacentHTML('beforeend', `<h3>${name}</h3><p>${players} jogadores, ${spots.length} regiões</p>`);
+  document.getElementById('maps').append(item);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f0ce35a1221342fbaa366b8a20c657e, type: 3}
+  m_Name: CARD_Levy
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.CardDefinition
+  id: levy
+  displayName: Levy
+  description: Name a resource. Every other player gives you up to two of it.
+  effect: 4
+  amount: 2
+  playableBeforeRoll: 1
+  copies: 2
+  copiesLargeTable: 3
+  art: {fileID: 2800000, guid: 3190c9aa8b30b43d7994d2db76f4ff68, type: 3}

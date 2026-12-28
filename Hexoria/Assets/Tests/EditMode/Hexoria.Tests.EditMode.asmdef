@@ -1,0 +1,10 @@
+{
+  "name": "Hexoria.Tests.EditMode",
+  "rootNamespace": "Hexoria.Tests",
+  "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "Hexoria.Core", "Hexoria.Data", "Hexoria.DevTools"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

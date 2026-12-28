@@ -1,0 +1,13 @@
+{
+  "name": "Hexoria.Data",
+  "rootNamespace": "Hexoria.Data",
+  "references": ["Hexoria.Core"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "noEngineReferences": false
+}

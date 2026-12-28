@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0751b4c94071f432ab4f10a7748eaabf, type: 3}
+  m_Name: MATCHTHEME_Default
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.MatchTheme
+  teams:
+  - Name: Crimson
+    Color: {r: 0.76, g: 0.17, b: 0.15, a: 1}
+    Material: {fileID: 2100000, guid: 93e8b038a6d04455880b37e935fa5516, type: 2}
+    Picture: {fileID: 2800000, guid: c313fbac657174341841047594b88d82, type: 3}
+  - Name: Azure
+    Color: {r: 0.16, g: 0.42, b: 0.78, a: 1}
+    Material: {fileID: 2100000, guid: f5b1b600d2952470abc63248d7594133, type: 2}
+    Picture: {fileID: 2800000, guid: 3636cbd3761564084888da37f180ebcd, type: 3}
+  - Name: Saffron
+    Color: {r: 0.96, g: 0.66, b: 0.1, a: 1}
+    Material: {fileID: 2100000, guid: 7b65276d8c7184452bd6f5c4c434028f, type: 2}
+    Picture: {fileID: 2800000, guid: abf1fc604b5084c41bc154c60bd928c8, type: 3}
+  - Name: Ivory
+    Color: {r: 0.95, g: 0.92, b: 0.84, a: 1}
+    Material: {fileID: 2100000, guid: 7e43cfc599ded473d8b0bafeaca8e4c5, type: 2}
+    Picture: {fileID: 2800000, guid: 989a24deaeb844ddb9095568719cdeb7, type: 3}
+  - Name: Violet
+    Color: {r: 0.45, g: 0.22, b: 0.62, a: 1}
+    Material: {fileID: 2100000, guid: 42ecc70b6fcf54c44af2d12561b64e36, type: 2}
+    Picture: {fileID: 2800000, guid: aa83ffa27b0084af9ace156dea2d2aa9, type: 3}
+  - Name: Teal
+    Color: {r: 0.1, g: 0.6, b: 0.56, a: 1}
+    Material: {fileID: 2100000, guid: 2187d3184001248e3bb54758102d3852, type: 2}
+    Picture: {fileID: 2800000, guid: dff2e608180124c7cbc3053d48a15362, type: 3}
+  road: {fileID: 7387109989993748358, guid: 147d5b45b5dfd4c9897ae33f77f0abe6, type: 3}
+  settlement: {fileID: 9179449778990832719, guid: 0a9afccb7d94a4f5dbcc0dc716f90048, type: 3}
+  city: {fileID: 6069609200497239689, guid: fdc9e326f3a7a4b3fb60651d42980721, type: 3}
+  raider: {fileID: 5158021098283830598, guid: dd277f94d28df4b3fb72291096b51915, type: 3}
+  die: {fileID: 4919037717426752188, guid: f09f231ef9f894d758dc88e5a0808a1f, type: 3}
+  diceTray: {fileID: 4349533463482747210, guid: a6d3bfe820b9d45c98de7e2b5c69aa07, type: 3}
+  siteMarker: {fileID: 2817750430886157902, guid: da0ed6f84e29d48268646c8fca468bf2, type: 3}
+  roadMarker: {fileID: 5660595944015446309, guid: e6262eefd4a1842bb992f5528d41686a, type: 3}
+  markerMaterial: {fileID: 2100000, guid: 6ccc4e90cf2e74506b496bf2c7880867, type: 2}
+  markerHoverMaterial: {fileID: 2100000, guid: 2b85334f022564467a065c894cb080b8, type: 2}
+  resourceBack: {fileID: 2800000, guid: b4d4efb50b89a48e2b85abb69b67389f, type: 3}
+  developmentBack: {fileID: 2800000, guid: 10d92a4d333ab449f869fe61bc6f63ee, type: 3}
+  roadIcon: {fileID: 2800000, guid: 8b39d6d6d70f44e67a85a9482c896656, type: 3}
+  settlementIcon: {fileID: 2800000, guid: 9e6d78f5b59cb4bf984a2759cbe68982, type: 3}
+  cityIcon: {fileID: 2800000, guid: ebee0778e38fd41aeb0d4a7c7384c0b5, type: 3}

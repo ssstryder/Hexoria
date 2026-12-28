@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88b3d602d071645c48525f822aa050f0, type: 3}
+  m_Name: CAT_BaseGame
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.ContentCatalog
+  resources:
+  - {fileID: 11400000, guid: 0217bfd453ba94e7bad33098599cfe50, type: 2}
+  - {fileID: 11400000, guid: cd75010b29c8846ada77d6b67d721f37, type: 2}
+  - {fileID: 11400000, guid: 83ed6914ac6b44e72889bd4b5ededc06, type: 2}
+  - {fileID: 11400000, guid: e2696275dba9f423a8cb4ca9747dad12, type: 2}
+  - {fileID: 11400000, guid: 578fdfeee3b8641f9b5cc47bc0e60af2, type: 2}
+  terrains:
+  - {fileID: 11400000, guid: 145a16dcc3ade4f17b3842499e79431c, type: 2}
+  - {fileID: 11400000, guid: 254a7b902241948a98897dc32949505f, type: 2}
+  - {fileID: 11400000, guid: dbbced26e60f84e3e95b8247d04df57d, type: 2}
+  - {fileID: 11400000, guid: c85bf47689b7d415ab880103f2121512, type: 2}
+  - {fileID: 11400000, guid: 88e6cc88544704a4780604ddb5cfd9c1, type: 2}
+  - {fileID: 11400000, guid: aab67b4073df1403f873c581db7dc01e, type: 2}
+  boardPresets:
+  - {fileID: 11400000, guid: 937b29adda1fe46b596aba31a5a54a7e, type: 2}
+  - {fileID: 11400000, guid: 9ecfdef7c81be4e22a269d7f1193df25, type: 2}
+  - {fileID: 11400000, guid: 6cc3da3fdcd5f4ad29214f308847a477, type: 2}
+  - {fileID: 11400000, guid: 53cef4d7df692452c8030626b35262a7, type: 2}
+  - {fileID: 11400000, guid: 17a4af647ea894415b4f4a523bbdd282, type: 2}
+  mapRules: {fileID: 11400000, guid: 88c6f4040029e4866a80d34d70388dd8, type: 2}
+  matchRules: {fileID: 11400000, guid: c855be80aad1846abaefece8c1c1e550, type: 2}

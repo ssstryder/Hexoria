@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84407feb0f78f474ea7556ef2c21aee6, type: 3}
+  m_Name: RES_Grain
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.ResourceDefinition
+  id: grain
+  displayName: Grain
+  color: {r: 0.92, g: 0.73, b: 0.31, a: 1}
+  symbolPrefab: {fileID: 3106812259504925708, guid: f19eec11f5eb54a9c9cef98d3b782b61, type: 3}
+  cardArt: {fileID: 2800000, guid: 51131ac7f05db457b95eb182f1721ed2, type: 3}
+  icon: {fileID: 2800000, guid: 5761fa81346604c01afda37f145bf4b7, type: 3}

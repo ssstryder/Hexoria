@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec8a3f3448f884cbabaee4c022bd29e1, type: 3}
+  m_Name: TER_Desert
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
+  id: desert
+  displayName: Desert
+  description: Wind, sand and stone. Nothing is harvested here.
+  resource: {fileID: 0}
+  tilePrefabs:
+  - {fileID: 5765821425513625574, guid: 98b522cb7d9b5493a9384b080f6905ec, type: 3}

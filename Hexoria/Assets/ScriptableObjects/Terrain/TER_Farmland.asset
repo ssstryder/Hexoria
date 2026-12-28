@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec8a3f3448f884cbabaee4c022bd29e1, type: 3}
+  m_Name: TER_Farmland
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
+  id: farmland
+  displayName: Farmland
+  description: Ploughed terraces, heavy with grain by late summer.
+  resource: {fileID: 11400000, guid: 83ed6914ac6b44e72889bd4b5ededc06, type: 2}
+  tilePrefabs:
+  - {fileID: 2574419547690460822, guid: 3a510c4be5747489586de9a6efd5b131, type: 3}
+  - {fileID: 8920164668697022137, guid: 593d1ecd023e1470abd0f90609b978f9, type: 3}

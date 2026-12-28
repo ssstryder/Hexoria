@@ -1,0 +1,96 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="BoardHud.uss" />
+    <Style src="MatchHud.uss" />
+    <Style src="OnlinePanel.uss" />
+    <Style src="Menu.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:VisualElement name="header" class="header" picking-mode="Ignore">
+        <ui:VisualElement class="masthead" picking-mode="Ignore">
+            <ui:Label text="Hexoria" class="wordmark" picking-mode="Ignore" />
+            <ui:Label name="map-name" class="caption" picking-mode="Ignore" />
+            <ui:VisualElement name="tile-panel" class="panel tile-panel">
+                <ui:VisualElement class="tile-head">
+                    <ui:VisualElement name="tile-swatch" class="swatch" />
+                    <ui:Label name="tile-name" class="title" />
+                </ui:VisualElement>
+                <ui:Label name="tile-description" class="body" />
+                <ui:VisualElement name="tile-facts" class="facts">
+                    <ui:VisualElement class="fact"><ui:Label text="Produces" class="key" /><ui:Label name="tile-resource" class="value" /></ui:VisualElement>
+                    <ui:VisualElement class="fact"><ui:Label text="On a roll of" class="key" /><ui:Label name="tile-number" class="value" /></ui:VisualElement>
+                    <ui:VisualElement class="fact"><ui:Label text="Chance per roll" class="key" /><ui:Label name="tile-odds" class="value" /></ui:VisualElement>
+                    <ui:VisualElement name="tile-harbor-row" class="fact"><ui:Label text="Harbour access" class="key" /><ui:Label name="tile-harbors" class="value" /></ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+            <ui:VisualElement name="map-panel" class="panel map-panel">
+                <ui:VisualElement class="tabs">
+                    <ui:Button name="tab-phones" text="Local" class="tab" />
+                    <ui:Button name="tab-online" text="Multiplayer" class="tab" />
+                </ui:VisualElement>
+                <!-- All hands on this screen. No button leads here: tests and recordings use it. -->
+                <ui:VisualElement name="practice-setup">
+                    <ui:VisualElement class="row">
+                        <ui:Label text="Players" class="key" />
+                        <ui:VisualElement class="stepper">
+                            <ui:Button name="fewer-players" text="−" class="step" tooltip="Smaller board" />
+                            <ui:Label name="player-count" class="count" />
+                            <ui:Button name="more-players" text="+" class="step" tooltip="Larger board" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="row">
+                        <ui:Label text="Map seed" class="key" />
+                        <ui:TextField name="seed" max-length="10" class="seed" />
+                    </ui:VisualElement>
+                    <ui:Label name="map-note" class="note" />
+                    <ui:Button name="new-map" text="New map" class="secondary" />
+                    <ui:VisualElement name="player-names" class="player-names" />
+                    <ui:Toggle name="hide-hands" text="Hide hands between players" value="true" class="partner" />
+                    <ui:Button name="start-match" text="Start match" class="primary" />
+                </ui:VisualElement>
+                <ui:VisualElement name="online-setup" />
+                <ui:Button name="open-menu" text="Main menu" class="secondary to-menu" />
+            </ui:VisualElement>
+            <ui:VisualElement name="match-side" class="match-side" picking-mode="Ignore">
+                <ui:VisualElement name="scores" class="scores" />
+                <ui:VisualElement class="match-buttons" picking-mode="Ignore">
+                    <ui:Button name="open-pause" text="Menu" class="secondary leave" />
+                    <ui:Button name="leave-match" text="Leave match" class="secondary leave" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement class="footer" picking-mode="Ignore">
+            <ui:Label class="hints" picking-mode="Ignore" text="Drag to move   ·   Right-drag or Q / E to turn   ·   Scroll to zoom   ·   F to focus   ·   R to reset" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="match-bottom" class="match-bottom" picking-mode="Ignore">
+            <ui:VisualElement name="prompt-row" class="prompt-row" picking-mode="Ignore">
+                <ui:Label name="dice-result" class="dice-result" picking-mode="Ignore" />
+                <ui:Label name="prompt" class="prompt" picking-mode="Ignore" />
+                <ui:Button name="act-for-missing" class="secondary act-for" />
+            </ui:VisualElement>
+            <ui:VisualElement name="action-bar" class="action-bar" picking-mode="Ignore">
+                <ui:Label name="match-log" class="match-log" picking-mode="Ignore" />
+                <ui:VisualElement name="hand" class="hand" picking-mode="Ignore" />
+                <ui:VisualElement name="actions" class="actions" picking-mode="Ignore" />
+                <ui:VisualElement name="table-join" class="table-join" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="card-stage" class="card-stage" picking-mode="Ignore" />
+
+        <ui:VisualElement name="dialog-layer" class="dialog-layer" picking-mode="Ignore">
+            <ui:VisualElement name="dialog" class="panel dialog" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="menu-layer" class="menu-layer">
+            <ui:VisualElement name="menu-column" class="menu-column">
+                <ui:Label name="menu-title" class="menu-title" />
+                <ui:Label name="menu-caption" class="menu-caption" />
+                <ui:VisualElement name="menu-page" class="menu-page" />
+                <ui:Label name="menu-version" class="menu-version" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

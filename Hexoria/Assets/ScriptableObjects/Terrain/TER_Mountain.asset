@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec8a3f3448f884cbabaee4c022bd29e1, type: 3}
+  m_Name: TER_Mountain
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
+  id: mountain
+  displayName: Mountain
+  description: Bare slate peaks with veins of ore under the snowline.
+  resource: {fileID: 11400000, guid: 578fdfeee3b8641f9b5cc47bc0e60af2, type: 2}
+  tilePrefabs:
+  - {fileID: 513093440892461903, guid: e7aa1c860902e465eadde29f1e57a47a, type: 3}
+  - {fileID: 4838339767445090480, guid: 3ff3e0c09957e4488b1d65c7555cb69b, type: 3}

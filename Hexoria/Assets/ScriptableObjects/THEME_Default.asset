@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9dcda43af58904574899bd14bebcafb9, type: 3}
+  m_Name: THEME_Default
+  m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.BoardTheme
+  hexOuterRadius: 1
+  tileTop: 0.2
+  seaTop: 0.09
+  sea:
+    Water: {fileID: 2100000, guid: 701bb8ec4ca4b4fb58addde57b7b427f, type: 2}
+    Beach: {fileID: 2100000, guid: c512325ec7c9d4edeb9a1f46c629d978, type: 2}
+    WaterDetail: 0.17
+    FineWater: 5
+    WaterGrowth: 1.05
+    Extent: 400
+    BeachWidth: 0.24
+    BeachTop: 0.115
+    SandColor: 1
+    FoamColor: 37
+  reefs:
+  - {fileID: 7023307638343173220, guid: 018c11c335774456ea0342ee11078e06, type: 3}
+  reefPercent: 20
+  numberToken: {fileID: 8372627090135834770, guid: a8d274e168ea144a3858c053377bdf5a, type: 3}
+  harbor: {fileID: 5023467296208202354, guid: 6658ff41758ca47a7affa28e0e2c2763, type: 3}
+  harborPlaque: {fileID: 2984379305827484583, guid: 16735d3ef2b51461aa6d1d454845e307, type: 3}
+  hexFrame: {fileID: 436551817494843485, guid: 3c40d5d39fa734875a0ce00cd67fb881, type: 3}

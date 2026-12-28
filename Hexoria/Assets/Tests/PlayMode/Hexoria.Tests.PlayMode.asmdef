@@ -1,0 +1,10 @@
+{
+  "name": "Hexoria.Tests.PlayMode",
+  "rootNamespace": "Hexoria.Tests",
+  "references": ["UnityEngine.TestRunner", "Hexoria.Core", "Hexoria.Data", "Hexoria.Presentation","Hexoria.Online", "Hexoria.UI", "Hexoria.DevTools", "Unity.InputSystem", "Unity.InputSystem.TestFramework", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+  "includePlatforms": [],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

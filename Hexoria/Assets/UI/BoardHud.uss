@@ -1,0 +1,146 @@
+:root {
+    --ink: rgb(20, 31, 40);
+    --ink-raised: rgb(38, 53, 65);
+    --cream: rgb(245, 236, 217);
+    --cream-dim: rgb(184, 183, 172);
+    --bronze: rgb(194, 145, 90);
+    --bronze-lit: rgb(217, 170, 114);
+    --warning: rgb(232, 154, 112);
+}
+
+.hud {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    padding: 36px 40px;
+    justify-content: space-between;
+    color: var(--cream);
+    font-size: 18px;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Regular.ttf");
+}
+
+.header { flex-direction: row; justify-content: space-between; align-items: flex-start; }
+.masthead { align-items: flex-start; }
+
+.wordmark {
+    text-shadow: 0 2px 6px rgba(10, 18, 24, 0.6);
+    font-size: 44px;
+    margin: 0; padding: 0;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf");
+}
+
+.caption { margin: 2px 0 0 2px; padding: 0; color: var(--cream); text-shadow: 0 1px 4px rgba(10, 18, 24, 0.9); }
+
+.footer { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+
+.panel {
+    background-color: var(--ink);
+    border-top-width: 2px;
+    border-top-color: var(--bronze);
+    border-radius: 3px;
+    padding: 20px 24px 22px 24px;
+}
+
+.tile-panel {
+    width: 320px;
+    padding: 14px 20px 10px 20px;
+    margin-top: 18px;
+    transition-property: opacity, translate;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+}
+/* visibility also stops the hidden panel from catching the pointer */
+.tile-panel--hidden { opacity: 0; translate: 0 12px; visibility: hidden; }
+
+.tile-head { flex-direction: row; align-items: center; }
+.swatch { width: 14px; height: 14px; rotate: 45deg; margin-right: 14px; margin-left: 3px; }
+
+.title {
+    font-size: 28px;
+    margin: 0; padding: 0;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf");
+}
+
+.body { white-space: normal; color: var(--cream-dim); margin: 8px 0 0 0; padding: 0; }
+.facts { margin-top: 10px; }
+
+.fact {
+    flex-direction: row;
+    justify-content: space-between;
+    border-top-width: 1px;
+    border-top-color: rgba(245, 236, 217, 0.12);
+    padding: 6px 0;
+}
+.key { color: var(--cream-dim); margin: 0; padding: 0; }
+.value {
+    margin: 0; padding: 0;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Bold.ttf");
+}
+
+.hints {
+    color: var(--cream-dim);
+    font-size: 15px;
+    max-width: 350px;
+    margin: 0;
+    padding: 8px 14px;
+    background-color: var(--ink);
+    border-radius: 3px;
+    white-space: normal;
+    flex-shrink: 1;
+}
+
+.map-panel { width: 310px; }
+.row { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.stepper { flex-direction: row; align-items: center; }
+.count {
+    width: 40px; -unity-text-align: middle-center; margin: 0; padding: 0; font-size: 20px;
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Bold.ttf");
+}
+
+.step, .primary, .secondary {
+    margin: 0;
+    border-width: 1px;
+    border-radius: 2px;
+    border-color: rgba(194, 145, 90, 0.55);
+    background-color: var(--ink-raised);
+    color: var(--cream);
+    transition-property: background-color, border-color;
+    transition-duration: 110ms;
+}
+.step { width: 38px; height: 34px; font-size: 20px; padding: 0; }
+.step:hover, .step:focus, .secondary:hover, .secondary:focus { border-color: var(--bronze-lit); }
+.step:active, .secondary:active { background-color: rgb(52, 70, 84); }
+.step:disabled { opacity: 0.35; }
+.secondary:disabled { opacity: 0.4; }
+.primary:disabled { opacity: 1; background-color: rgb(58, 60, 58); border-color: rgb(58, 60, 58); color: rgb(150, 146, 134); }
+.secondary { height: 40px; padding: 0 14px; }
+
+.primary {
+    height: 44px;
+    background-color: var(--bronze);
+    border-color: var(--bronze);
+    color: rgb(24, 22, 18);
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Bold.ttf");
+}
+.primary:hover { background-color: var(--bronze-lit); }
+.primary:focus { border-color: var(--cream); }
+.primary:active { background-color: rgb(171, 125, 74); }
+
+.seed { width: 150px; margin: 0; }
+.seed > .unity-base-text-field__input, .name-field > .unity-base-text-field__input {
+    background-color: var(--ink-raised);
+    border-width: 1px;
+    border-color: rgba(194, 145, 90, 0.55);
+    border-radius: 2px;
+    color: var(--cream);
+    height: 34px;
+    padding: 0 10px;
+    -unity-text-align: middle-right;
+}
+.seed:focus > .unity-base-text-field__input, .name-field:focus > .unity-base-text-field__input { border-color: var(--bronze-lit); }
+
+.note { color: var(--cream-dim); font-size: 15px; white-space: normal; margin: 0 0 14px 0; padding: 0; }
+.note--warning { color: var(--warning); }
+
+/* A tile with several harbours has a long list: it wraps instead of touching its title. */
+#tile-panel .key { flex-shrink: 0; }
+#tile-panel .value { margin-left: 14px; flex-shrink: 1; white-space: normal; -unity-text-align: upper-right; }

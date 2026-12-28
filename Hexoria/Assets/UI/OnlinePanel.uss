@@ -1,0 +1,44 @@
+/* Where to play */
+.tabs { flex-direction: row; margin: -6px 0 16px 0; border-bottom-width: 1px; border-bottom-color: rgba(245, 236, 217, 0.12); }
+.tab {
+    flex-grow: 1; flex-basis: 0; height: 36px; margin: 0 0 -1px 0; padding: 0;
+    background-color: rgba(0, 0, 0, 0); border-width: 0; border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0); border-radius: 0;
+    color: var(--cream-dim);
+}
+.tab:hover, .tab:focus { color: var(--cream); border-bottom-color: rgba(194, 145, 90, 0.55); }
+.tab--on { color: var(--cream); border-bottom-color: var(--bronze); -unity-font-definition: url("project://database/Assets/Art/Fonts/InstrumentSans-Bold.ttf"); }
+
+.online-label { color: var(--cream-dim); margin: 0 0 5px 0; padding: 0; }
+.online-field { margin: 0 0 14px 0; }
+.online-field > .unity-base-text-field__input { -unity-text-align: middle-left; }
+.online-section { border-top-width: 1px; border-top-color: rgba(245, 236, 217, 0.12); padding-top: 14px; margin-top: 4px; }
+.map-panel .online-setup__button { margin-bottom: 10px; }
+.online-setup__button.primary { margin-bottom: 14px; }
+
+.invitation {
+    font-size: 25px; margin: 0 0 14px 0; padding: 0; color: var(--cream);
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/IBMPlexSerif-Bold.ttf");
+}
+.member { flex-direction: row; align-items: center; height: 38px; }
+.member-name { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; }
+.member-state { margin: 0 0 0 8px; padding: 0; font-size: 15px; color: var(--cream-dim); }
+.member-state--ready { color: var(--bronze-lit); }
+.map-panel .member-remove { height: 28px; margin: 0 0 0 10px; padding: 0 9px; font-size: 14px; }
+.members { margin-bottom: 12px; }
+.turn-time { width: 64px; font-size: 16px; }
+.map-panel .room-map { height: 34px; margin: 0; }
+
+.score-presence { font-size: 14px; color: var(--warning); margin: 1px 0 0 0; padding: 0; }
+.score-presence--clock { color: var(--cream); }
+
+/* Phones */
+.tab { font-size: 16px; }
+.qr { width: 226px; height: 226px; align-self: center; background-size: 100% 100%; }
+.phone-address { font-size: 15px; margin: 8px 0 14px 0; padding: 0; color: var(--cream-dim); white-space: normal; -unity-text-align: middle-center; }
+.table-join { display: none; align-items: center; margin-left: auto; }
+.table-join > .qr { width: 132px; height: 132px; }
+.table-hint { margin: 6px 0 0 0; padding: 0; font-size: 14px; text-shadow: 0 1px 4px rgba(10, 18, 24, 0.95); }
+.act-for { display: none; margin-left: 10px; }
+.hud--table .table-join { display: flex; }
+.hud--table .hand, .hud--table .actions { display: none; }
+.hud--table .action-bar { height: 162px; }
