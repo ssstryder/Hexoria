@@ -446,6 +446,32 @@ namespace Hexoria.Tests
         }
 
         [Test]
+        public void AGuestTakesOver_AndALostHostHasAsLongToComeBackAsAnyoneElse([Values] bool choseToLeave)
+        {
+            var room = new TestRoom();
+            TestRoom.Copy[] all = room.Start(3);
+            var script = new ScriptedPlayer(5);
+            room.PlayUntil(all, script, s => s.Turn > 3 && s.Phase == MatchPhase.Roll && s.CurrentPlayer == 0);
+            int version = room.Host.State.Version;
+            const float Gone = 10; // seconds the election took
+            room.Use(RoomHost.Migrate(room.Host.MigrationSave(), room, room, room.Dice, all[1].Client.Token, choseToLeave ? null : Gone));
+            TestRoom.Copy[] back = { null, room.Join("", all[1].Client.Token), room.Join("", all[2].Client.Token) };
+            Assert.That(back[1].Client.IsOwner);
+            room.Wait(5);
+            if (choseToLeave)
+            {
+                Assert.That(room.Host.State.Version, Is.GreaterThan(version), "nobody waits for who said goodbye");
+                return;
+            }
+            room.Wait(RoomHost.AbsentSeconds - Gone - 6);
+            Assert.That(room.Host.State.Version, Is.EqualTo(version), "the others wait first");
+            back[0] = room.Join("", all[0].Client.Token);
+            Assert.That(back[0].Client.Seat, Is.EqualTo(0));
+            Assert.That(back[0].Client.IsOwner, Is.False);
+            room.PlayUntil(back, script, s => s.Turn > 8);
+        }
+
+        [Test]
         public void PausingDuringATradeKeepsEveryHandAndClockAndRotatesInvites()
         {
             var room = new TestRoom();

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 
 namespace Hexoria.Online
@@ -13,7 +14,17 @@ namespace Hexoria.Online
     {
         public sealed class Seat
         {
-            public string Address = "", Token = "";
+            /// <summary>Where the room is: an address on the network, or the code of an internet room.</summary>
+            public string Address = "";
+            public string Token = "";
+
+            /// <summary>Only for internet rooms: the session, its password while the match runs, and when the seat was taken.</summary>
+            public string Session = "", Password = "";
+            public DateTime Since;
+
+            /// <summary>The player chose to leave. They may come back, but not without asking.</summary>
+            public bool Left;
+            public bool IsInternet => Session.Length > 0;
         }
 
         private readonly string _folder;
@@ -25,7 +36,7 @@ namespace Hexoria.Online
         /// </summary>
         public static OnlineStore Default()
         {
-            string profile = "player";
+            string profile = PageLink.Profile.Length > 0 ? PageLink.Profile : "player";
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             string[] args = Environment.GetCommandLineArgs();
             int at = Array.IndexOf(args, "-hexoriaProfile");
@@ -34,10 +45,11 @@ namespace Hexoria.Online
             return new OnlineStore(Path.Combine(Application.persistentDataPath, "Online", profile));
         }
 
-        private string SeatFile => Path.Combine(_folder, "seat.txt");
+        // A match over the internet must not take the place of one on the local network, which its host may still resume.
+        private string SeatFile(bool internet) => Path.Combine(_folder, internet ? "room-seat.txt" : "seat.txt");
         private string MatchFile => Path.Combine(_folder, "match.bin");
         private string PausedFile => Path.Combine(_folder, "paused.bin");
-        public bool HasPaused => File.Exists(PausedFile);
+        public bool HasPaused => Exists(PausedFile);
         // A single atomic replacement commits both copies of the SAME turn. Never roll
         // back to a different match or expose a previous room's seats after a failed write.
         private const int PausedMagic = 0x31505848; // HXP1
@@ -62,13 +74,7 @@ namespace Hexoria.Online
         public byte[] ReadPaused(out bool recovered)
         {
             recovered = false;
-            byte[] bytes = Read(PausedFile, path =>
-            {
-                using var input = File.OpenRead(path);
-                if (input.Length < 4 || input.Length > 2 * (MaxSnapshot + HeaderSize + DigestSize)) return null;
-                using var reader = new BinaryReader(input);
-                return reader.ReadBytes((int)input.Length);
-            });
+            byte[] bytes = Read(PausedFile, 2 * (MaxSnapshot + HeaderSize + DigestSize));
             if (bytes == null || bytes.Length < 4) return null;
             byte[] primary = ReadCopy(bytes, 0);
             if (primary != null)
@@ -107,30 +113,43 @@ namespace Hexoria.Online
 
         public string PlayerName
         {
-            get => Read(NameFile, File.ReadAllText) ?? "";
-            set => Write(NameFile, System.Text.Encoding.UTF8.GetBytes(value));
+            get => ReadText(NameFile) ?? "";
+            set => Write(NameFile, Encoding.UTF8.GetBytes(value));
         }
 
-        /// <summary>Null when there is none.</summary>
-        public Seat ReadSeat()
+        /// <summary>The seat in a match over the internet, or on the local network. Null when there is none.</summary>
+        public Seat ReadSeat(bool internet)
         {
-            string[] lines = Read(SeatFile, File.ReadAllLines);
-            return lines != null && lines.Length == 2 && lines[1].Length > 0 ? new Seat { Address = lines[0], Token = lines[1] } : null;
+            string[] lines = ReadText(SeatFile(internet))?.Replace("\r", "").Split('\n');
+            if (lines == null || lines.Length != 2 && lines.Length != 6 || lines[1].Length == 0) return null;
+            var seat = new Seat { Address = lines[0], Token = lines[1] };
+            if (internet != (lines.Length == 6)) return null;
+            if (!internet) return seat;
+            if (!long.TryParse(lines[4], out long ticks) || ticks < 0 || ticks > DateTime.MaxValue.Ticks) return null;
+            (seat.Session, seat.Password, seat.Since, seat.Left) = (lines[2], lines[3], new DateTime(ticks, DateTimeKind.Utc), lines[5] == "left");
+            return seat;
         }
 
         public void WriteSeat(Seat seat)
         {
-            if (seat == null) Delete(SeatFile);
-            else Write(SeatFile, System.Text.Encoding.UTF8.GetBytes(seat.Address + "\n" + seat.Token));
+            Write(SeatFile(seat.IsInternet), Encoding.UTF8.GetBytes(seat.Address + "\n" + seat.Token + (seat.IsInternet
+                ? $"\n{seat.Session}\n{seat.Password}\n{seat.Since.Ticks}\n{(seat.Left ? "left" : "playing")}" : "")));
         }
 
-        public bool HasMatch => File.Exists(MatchFile);
+        public void ForgetSeat(string token)
+        {
+            if (string.IsNullOrEmpty(token)) return;
+            foreach (bool internet in new[] { true, false })
+                if (ReadSeat(internet)?.Token == token) Delete(SeatFile(internet));
+        }
+
+        public bool HasMatch => Exists(MatchFile);
 
         /// <summary>The saved room and the port it was open on, or null.</summary>
         public byte[] ReadMatch(out ushort port)
         {
             port = 0;
-            byte[] file = Read(MatchFile, File.ReadAllBytes);
+            byte[] file = Read(MatchFile);
             if (file == null || file.Length < 3) return null;
             port = BitConverter.ToUInt16(file, 0);
             var save = new byte[file.Length - 2];
@@ -151,15 +170,43 @@ namespace Hexoria.Online
             Write(MatchFile, file);
         }
 
-        private static T Read<T>(string file, Func<string, T> read) where T : class
+        /// <summary>The same names in the browser's storage, which knows no folders.</summary>
+        private static string Key(string file) => "hexoria.online." + Path.GetFileName(Path.GetDirectoryName(file)) + "." + Path.GetFileName(file);
+
+        private static bool Exists(string file) => PageLink.InBrowser ? PageLink.Load(Key(file)).Length > 0 : File.Exists(file);
+
+        /// <summary>Null when there is none, when it cannot be read, or when it is longer than it can rightly be.</summary>
+        private static byte[] Read(string file, int longest = int.MaxValue)
         {
-            try { return File.Exists(file) ? read(file) : null; }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return Report<T>(e); }
+            try
+            {
+                if (!Exists(file)) return null;
+                if (!PageLink.InBrowser) return new FileInfo(file).Length > longest ? null : File.ReadAllBytes(file);
+                byte[] data = Convert.FromBase64String(PageLink.Load(Key(file)));
+                return data.Length > longest ? null : data;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is FormatException)
+            {
+                Report(e.GetType().Name);
+                return null;
+            }
+        }
+
+        private static string ReadText(string file)
+        {
+            byte[] data = Read(file);
+            return data == null ? null : Encoding.UTF8.GetString(data);
         }
 
         /// <summary>Writes beside the old file and then swaps, so a crash never leaves half a match.</summary>
         private bool Write(string file, byte[] data)
         {
+            if (PageLink.InBrowser)
+            {
+                bool kept = PageLink.Keep(Key(file), Convert.ToBase64String(data));
+                if (!kept) Report("the browser keeps nothing");
+                return kept;
+            }
             try
             {
                 Directory.CreateDirectory(_folder);
@@ -171,23 +218,24 @@ namespace Hexoria.Online
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                Report<string>(e);
+                Report(e.GetType().Name);
                 return false;
             }
         }
 
         private static void Delete(string file)
         {
+            if (PageLink.InBrowser)
+            {
+                PageLink.Keep(Key(file), "");
+                return;
+            }
             try { File.Delete(file); }
             catch (DirectoryNotFoundException) { }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Report<string>(e); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Report(e.GetType().Name); }
         }
 
         /// <summary>Playing goes on without saving; only returning after a crash is lost.</summary>
-        private static T Report<T>(Exception e) where T : class
-        {
-            Debug.LogWarning("[Hexoria] Online data could not be stored: " + e.GetType().Name);
-            return null;
-        }
+        private static void Report(string why) => Debug.LogWarning("[Hexoria] Online data could not be stored: " + why);
     }
 }

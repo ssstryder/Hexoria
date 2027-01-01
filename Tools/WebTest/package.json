@@ -1,0 +1,12 @@
+{
+  "name": "hexoria-web-test",
+  "private": true,
+  "type": "module",
+  "description": "Plays the Web build of Hexoria in real browsers. Not part of the game.",
+  "scripts": {
+    "serve": "node serve.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

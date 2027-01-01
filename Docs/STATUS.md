@@ -1,5 +1,43 @@
 # Status
 
+## Web version · 1 January 2027
+
+Hexoria runs in the browser with the same rules, rooms and art as the apps. It is built and tested, and **not published yet**.
+How it works, how to build, test and publish: [WEB_DEPLOYMENT.md](WEB_DEPLOYMENT.md) (Portuguese).
+
+**How it was tested.** The pages came from this Mac. Rooms used the real Unity Relay, Lobby and Authentication services, with
+every player on the same network. Browsers ran without a window through Playwright: its Chromium, and its WebKit, which is the
+engine of Safari but not Safari itself. Nothing has been tested yet on the public address, between different networks, or on a
+physical phone.
+
+| Check | Chromium | WebKit |
+|---|---|---|
+| Opens, menus, camera, building by hand, whole solo match | passed | passed |
+| Three players: link, code, same board, private hands, cut connection, victory | passed | passed |
+| Reload in the waiting room: guest, host, and a goodbye the service missed | passed | passed |
+| Reload in a match, stranger refused, host closes the page or leaves, old host returns | passed | passed |
+| Save, everybody leaves, resume with personal invitations | passed | passed |
+| Two tabs as two players, host's tab hidden for over a minute, each tab reloaded or closed | passed | not possible here |
+| Emulated phone and tablet: touch building, one and two fingers | passed | not run |
+| Mac app and browsers in one match, either one hosting, browser takes over from the app | passed | not run |
+
+All 272 Unity tests passed (160 in edit mode, 112 in play mode). A mixed table with Windows has not been tried.
+
+Measured on an M1 Pro: 28 MB to download, 60 frames a second, 137 MB of memory inside Unity. A reloaded guest was back in
+about 4 seconds. After the host closed the page another player had the match in about 3 seconds.
+
+**A review found faults that the first tests had missed.** All are fixed and now have a test: reloading in the waiting room locked
+the player out, tabs of one browser deleted each other's stored seats, and a reloaded second tab could become the first player.
+A new host now also seals the match with a new key, which the host before does not know.
+
+**Changed for every platform.** A host whose connection is lost now has 30 seconds to return like everybody else. Leaving on
+purpose still hands the turns over at once. An internet match no longer replaces a stored seat on the local network. Fourteen Portuguese texts had damaged accents and are whole again, and a test now looks for
+that. Two fingers zoom and turn the map. Leaning cards no longer touch the build buttons.
+
+**Build safety.** Unity sometimes imports the maps, cards and sounds without their scripts right after the Data assembly
+changes, and still reports a good build. Every build now checks the content first and stops. `Tools/unity.sh verify` imports
+once and copies the result.
+
 ## Windows 0.4.12
 
 Single player now shows five choices for opponent count and three difficulty buttons. Multiplayer separates hosting, joining by code and LAN. The player name and typed code survive navigation between setup pages. Private rooms use Relay when available. Direct hosting is still available with an IP disclosure.

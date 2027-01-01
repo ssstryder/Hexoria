@@ -79,6 +79,13 @@ namespace Hexoria.UI.Menu
             if (language >= 0 && (int)settings.Values.Language != language)
                 settings.Change(s => s.Language = (GameLanguage)language);
             string code = Core.Online.WebInvite.Read(BrowserBridge.Url);
+            OnlineStore.Seat seat = online.LastSeat;
+            // The page was reloaded or closed in the middle of a match. An invitation to another room goes first.
+            if (seat != null && !seat.Left && (code.Length == 0 || code == seat.Address))
+            {
+                Enter(PlayPlace.Online, online.Return);
+                return;
+            }
             if (code.Length > 0 && OnlineSession.InternetAvailable && Page == MenuPage.Main)
                 Enter(PlayPlace.Online, () => onlineHud.OpenInvite(code));
         }
@@ -96,6 +103,7 @@ namespace Hexoria.UI.Menu
 
         private void OnLanguageChanged()
         {
+            BrowserBridge.TellLanguage(Lang.Pt);
             TranslateBoard();
             if (Page != MenuPage.None) Show(Page);
         }
@@ -118,7 +126,9 @@ namespace Hexoria.UI.Menu
             _hud.Q<Toggle>("hide-hands").text = Lang.T("Hide hands between players", "Ocultar as mãos entre jogadas");
             _hud.Q<Button>("start-match").text = Lang.T("Start match", "Iniciar partida");
             _hud.Q<Button>("leave-match").text = Lang.T("Leave match", "Sair da partida");
-            _hud.Q<Label>("controls-hint").text = Lang.T(
+            _hud.Q<Label>("controls-hint").text = Application.isMobilePlatform
+                ? Lang.T("Drag to move   ·   Two fingers to zoom and turn", "Arrasta para mover   ·   Dois dedos para ampliar e rodar")
+                : Lang.T(
                 "Drag to move   ·   Right-drag or Q / E to turn   ·   Scroll to zoom   ·   F to focus   ·   R to reset",
                 "Arrasta para mover   ·   Botão direito ou Q / E para rodar   ·   Roda do rato para ampliar   ·   F para centrar   ·   R para repor");
         }

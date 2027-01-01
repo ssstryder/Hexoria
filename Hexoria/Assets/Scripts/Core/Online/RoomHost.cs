@@ -466,8 +466,10 @@ namespace Hexoria.Core.Online
         private void Save() => SaveChanged?.Invoke(_engine.State.Phase == MatchPhase.Finished ? null : Pack());
 
         /// <summary>Only the elected Relay host receives the full save. It keeps its original seat.</summary>
+        /// <param name="hostAbsent">Seconds since the host before was last heard of, or null when that player chose to leave. A
+        /// lost host has as long to come back as anyone else.</param>
         public static RoomHost Migrate(byte[] save, IRoomContent content, IRoomLink link,
-            Func<IRandomSource> randomSource, string token)
+            Func<IRandomSource> randomSource, string token, float? hostAbsent = null)
         {
             RoomHost host = Restore(save, content, link, randomSource, out _, true);
             Member next = host._members.Find(m => SameToken(m.Token, token));
@@ -475,8 +477,10 @@ namespace Hexoria.Core.Online
                 throw new InvalidDataException("The selected host does not have a guest seat in this match.");
             foreach (Member member in host._members)
             {
-                member.HasLeft |= member.Id == host._owner;
                 member.Patience = AbsentSeconds;
+                if (member.Id != host._owner) continue;
+                member.HasLeft |= !hostAbsent.HasValue;
+                member.AbsentFor = hostAbsent ?? 0;
             }
             host._owner = next.Id;
             return host;

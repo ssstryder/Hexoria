@@ -202,6 +202,23 @@ namespace Hexoria.Tests
             Assert.That(recovered);
         }
 
+        [Test]
+        public void ASeatOverTheInternet_StandsBesideOneOnTheLocalNetwork()
+        {
+            OnlineStore store = _online.Store;
+            store.WriteSeat(new OnlineStore.Seat { Address = "192.168.1.20", Token = "near" });
+            var far = new OnlineStore.Seat { Address = "ABC123", Token = "far", Session = "s", Password = "p", Since = System.DateTime.UtcNow, Left = true };
+            store.WriteSeat(far);
+            OnlineStore.Seat read = store.ReadSeat(internet: true);
+            Assert.That((read.Address, read.Token, read.Session, read.Password, read.Since, read.Left),
+                Is.EqualTo((far.Address, far.Token, far.Session, far.Password, far.Since, far.Left)));
+            store.ForgetSeat("far");
+            Assert.That(store.ReadSeat(internet: true), Is.Null);
+            Assert.That(store.ReadSeat(internet: false).Token, Is.EqualTo("near"));
+            store.ForgetSeat("near");
+            Assert.That(store.ReadSeat(internet: false), Is.Null);
+        }
+
         [UnityTest]
         public IEnumerator SaveFailureLeavesRoomAndPreviousSaveIntact()
         {

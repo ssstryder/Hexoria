@@ -46,6 +46,7 @@ namespace Hexoria.UI.Online
         private string _publicAddress = "";
         private enum Page { Home, Create, Join, Direct, Lan, Resume }
         private Page _page;
+        private bool _invited; // the code came with the link that opened the page
         private PlayPlace _place;
         internal bool Solo => _place == PlayPlace.Solo;
 
@@ -81,11 +82,12 @@ namespace Hexoria.UI.Online
         {
             _place = place;
             _page = Page.Home;
+            _invited = false;
             if (place == PlayPlace.Phones) phones.Open();
             else phones.Close();
             Refresh();
             if (place == PlayPlace.Online) _root.Q<Button>("choose-create")?.Focus();
-            if (place == PlayPlace.Solo) _practice.Q("player-name-0")?.Focus();
+            if (place == PlayPlace.Solo && !FieldsOpenKeyboard) _practice.Q("player-name-0")?.Focus();
         }
 
         private void Refresh()
@@ -117,14 +119,23 @@ namespace Hexoria.UI.Online
         internal void OpenInvite(string code)
         {
             _code = code;
+            _invited = true;
             Navigate(Page.Join, "online-name");
         }
+
+        /// <summary>A player who types no name still gets one in their own language.</summary>
+        private string PlayerName => string.IsNullOrWhiteSpace(_name) ? Lang.T("Player", "Jogador") : _name;
+
+        /// <summary>On phones and tablets a field covers half of the screen with its keyboard, so only the player opens it.</summary>
+        private static bool FieldsOpenKeyboard => Application.isMobilePlatform;
 
         private void Navigate(Page page, string focus)
         {
             _page = page;
             Refresh();
-            (_root.Q(focus) ?? _root.Q<Button>())?.Focus();
+            VisualElement target = _root.Q(focus);
+            if (target is TextField && FieldsOpenKeyboard) target = null;
+            (target ?? _root.Q<Button>())?.Focus();
         }
 
         internal bool Back()
@@ -172,11 +183,18 @@ namespace Hexoria.UI.Online
             {
                 Add(Ui.Text(Lang.T("Play with friends", "Jogar com amigos"), "setup-heading"));
                 Add(Field("online-name", Lang.T("Your name", "O teu nome"), _name, RoomMember.LongestName, v => _name = v));
-                Add(Action("choose-create", Lang.T("Create a room", "Criar sala"), () => Navigate(Page.Create, "open-internet-room"), true));
+                Add(Action("choose-create", Lang.T("Create a room", "Criar sala"), () =>
+                {
+                    if (OnlineSession.NativeNetworkingAvailable) Navigate(Page.Create, "open-internet-room");
+                    else online.OpenInternetRoom(PlayerName); // a browser has only this kind of room
+                }, true));
+                if (!OnlineSession.NativeNetworkingAvailable)
+                    Add(Ui.Text(Lang.T("You get a link to send to your friends. Your browser runs the game. If you leave, another player takes over.",
+                        "Recebes um link para enviares aos teus amigos. O teu navegador gere a partida. Se saíres, outro jogador continua."), "note"));
                 Add(Action("choose-join", Lang.T("Join with code", "Entrar com código"), () => Navigate(Page.Join, "room-code")));
                 if (OnlineSession.NativeNetworkingAvailable) Add(Action("choose-lan", Lang.T("Local network (LAN)", "Rede local (LAN)"), () => Navigate(Page.Lan, "open-room")));
                 if (OnlineSession.InternetAvailable)
-                    Add(Action("quick-match", Lang.T("Public quick match", "Partida rápida pública"), () => online.QuickMatch(_name)));
+                    Add(Action("quick-match", Lang.T("Public quick match", "Partida rápida pública"), () => online.QuickMatch(PlayerName)));
                 if (online.CanResumeSaved || online.CanReturn || online.CanResume) Section();
                 if (online.CanResumeSaved) Add(Action("resume-saved", Lang.T("Resume saved match", "Retomar partida guardada"), () => Navigate(Page.Resume, "resume-relay")));
                 if (online.CanReturn) Add(Action("return-to-seat", Lang.T("Return to my match", "Voltar à minha partida"), online.Return));
@@ -192,13 +210,8 @@ namespace Hexoria.UI.Online
                 {
                     Add(Ui.Text(Lang.T("Create a private room and send the code to your friends. No router setup needed.",
                         "Cria uma sala privada e envia o código aos teus amigos. Não precisas de configurar o router."), "note"));
-                    Add(Action("open-internet-room", Lang.T("Create private room", "Criar sala privada"), () => online.OpenInternetRoom(_name), true));
+                    Add(Action("open-internet-room", Lang.T("Create private room", "Criar sala privada"), () => online.OpenInternetRoom(PlayerName), true));
                     Add(Ui.Text(Lang.T("Uses Unity Relay. Your computer runs the game.", "Usa o Unity Relay. O teu computador gere a partida."), "note"));
-                    if (!OnlineSession.NativeNetworkingAvailable)
-                    {
-                        Add(back);
-                        return;
-                    }
                     Section();
                 }
                 Add(Ui.Text(Lang.T("Host directly on your PC. The code includes your IP address.",
@@ -210,11 +223,11 @@ namespace Hexoria.UI.Online
             if (_page == Page.Direct)
             {
                 Add(Ui.Text(Lang.T("Direct connection", "Ligação direta"), "setup-heading"));
-                Add(Action("auto-direct", Lang.T("Create automatically", "Criar automaticamente"), () => online.OpenAutomaticRoom(_name), true));
+                Add(Action("auto-direct", Lang.T("Create automatically", "Criar automaticamente"), () => online.OpenAutomaticRoom(PlayerName), true));
                 Add(Ui.Text(Lang.T("Requests a temporary UDP port via UPnP. Share the code privately. It includes your IP.",
                     "Pede ao router uma porta UDP temporária por UPnP. Partilha o código em privado. Inclui o teu IP."), "note"));
                 if (OnlineSession.InternetAvailable && online.Message.Length > 0)
-                    Add(Action("fallback-relay", Lang.T("Create via Relay", "Criar através do Relay"), () => online.OpenInternetRoom(_name)));
+                    Add(Action("fallback-relay", Lang.T("Create via Relay", "Criar através do Relay"), () => online.OpenInternetRoom(PlayerName)));
                 Section();
                 Add(Field("direct-ip", Lang.T("Public IPv4 (optional)", "IPv4 público (opcional)"),
                     _publicAddress, 21, v => _publicAddress = v, CreateDirect));
@@ -224,21 +237,38 @@ namespace Hexoria.UI.Online
                 Add(Action("back-direct", Lang.T("Back", "Voltar"), () => Back()));
                 return;
             }
-            void CreateDirect() => online.OpenDirectRoom(_name, _publicAddress);
+            void CreateDirect() => online.OpenDirectRoom(PlayerName, _publicAddress);
 
             if (_page == Page.Lan)
             {
                 Add(Ui.Text(Lang.T("Local network", "Rede local"), "setup-heading"));
                 Add(Ui.Text(Lang.T("Connect all computers to the same network.", "Liga todos os computadores à mesma rede."), "note"));
-                Add(Action("open-room", Lang.T("Create LAN room", "Criar sala local"), () => online.OpenRoom(_name), true));
+                Add(Action("open-room", Lang.T("Create LAN room", "Criar sala local"), () => online.OpenRoom(PlayerName), true));
                 Section();
                 Add(Field("room-address", Lang.T("Host address", "Endereço do anfitrião"), _address, 21, v => _address = v,
-                    () => online.Join(_address, _name)));
-                Add(Action("join-room", Lang.T("Join LAN room", "Entrar na sala local"), () => online.Join(_address, _name)));
+                    () => online.Join(_address, PlayerName)));
+                Add(Action("join-room", Lang.T("Join LAN room", "Entrar na sala local"), () => online.Join(_address, PlayerName)));
                 Add(back);
                 return;
             }
 
+            if (_invited)
+            {
+                Add(Ui.Text(Lang.T("You are invited", "Tens um convite"), "setup-heading"));
+                Add(Ui.Text(Lang.T("Room", "Sala"), "online-label"));
+                Add(Ui.Text(_code, "invitation"));
+                Add(Field("online-name", Lang.T("Your name", "O teu nome"), _name, RoomMember.LongestName, v => _name = v, JoinByCode));
+                Add(Action("join-code", Lang.T("Join room", "Entrar na sala"), JoinByCode, true));
+                Add(Ui.Text(Lang.T("The host's computer holds all hands. Only join someone you trust.",
+                    "O computador do anfitrião guarda todas as mãos. Entra apenas se confiares em quem te convidou."), "note"));
+                Add(Action("other-code", Lang.T("Use another code", "Usar outro código"), () =>
+                {
+                    _invited = false;
+                    _code = "";
+                    Navigate(Page.Join, "room-code");
+                }));
+                return;
+            }
             Add(Ui.Text(Lang.T("Join a room", "Entrar numa sala"), "setup-heading"));
             Add(Field("online-name", Lang.T("Your name", "O teu nome"), _name, RoomMember.LongestName, v => _name = v));
             Add(Ui.Text(Lang.T("Paste the code from your host. Only join someone you trust. Their PC holds all hands.",
@@ -256,7 +286,7 @@ namespace Hexoria.UI.Online
                 string input = (BrowserBridge.Paste() ?? "").Trim();
                 string code = WebInvite.Read(input);
                 if (input.Length > 0) field.value = code.Length > 0 ? code : input;
-                field.Focus();
+                if (!FieldsOpenKeyboard) field.Focus();
             }));
             Add(joinCode);
             Add(back);
@@ -264,7 +294,7 @@ namespace Hexoria.UI.Online
             void JoinByCode()
             {
                 if (online.Status == OnlineStatus.Offline && !string.IsNullOrWhiteSpace(_code))
-                    online.JoinByCode(_code, _name);
+                    online.JoinByCode(_code, PlayerName);
             }
         }
 

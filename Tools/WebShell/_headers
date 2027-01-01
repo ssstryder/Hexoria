@@ -3,4 +3,9 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-cache
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://*.unity.com https://*.unity3d.com wss://*.unity.com wss://*.unity3d.com:*; img-src 'self' blob: data:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+
+# These names change with their content, so a second visit does not download the game again.
+/Build/*
+  Cache-Control: public, max-age=31536000, immutable

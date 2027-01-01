@@ -42,6 +42,9 @@ namespace Hexoria.Presentation.Audio
             // Tests and development tools run beside somebody's work, so nobody should hear them.
             _silent = Application.isBatchMode
                       || System.Array.Exists(System.Environment.GetCommandLineArgs(), a => a.StartsWith("-hexoria") && a != "-hexoriaProfile");
+#if HEXORIA_PROBE
+            _silent = true; // the build for browser tests, where no argument can say so
+#endif
             ShowFocus();
             settings.Changed += ShowFocus;
             _sea.Play();

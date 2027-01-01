@@ -16,8 +16,12 @@ LOG="$OUT/$REPORT.log"
 if [[ $CMD == verify ]]; then
   CLONES="$ROOT/Build/Clones"; mkdir -p "$CLONES"
   rm -f "$CLONES/ready"
-  for T in edit play-board play-online play-rest; do rm -rf "$CLONES/$T"; cp -Rc "$PROJECT" "$CLONES/$T" || exit 1; rm -f "$CLONES/$T/Temp/UnityLockfile"; done
+  copy() { rm -rf "$CLONES/$2"; cp -Rc "$1" "$CLONES/$2" && rm -f "$CLONES/$2/Temp/UnityLockfile"; }
+  copy "$PROJECT" edit || exit 1
   touch "$CLONES/ready"   # from here on the project itself is free for other work
+  # One copy imports what changed and the others start from that. Four imports at once take longer, and one has gone wrong.
+  HEXORIA_PROJECT="$CLONES/edit" HEXORIA_REPORT=import "$0" compile || exit 1
+  for T in play-board play-online play-rest; do copy "$CLONES/edit" $T || exit 1; done
   HEXORIA_PROJECT="$CLONES/edit" "$0" test-edit & A=$!
   # The last part is "everything else", so new play-mode tests always run in one of them.
   HEXORIA_PROJECT="$CLONES/play-board" HEXORIA_REPORT=test-play-board HEXORIA_TEST_ARGS="-testFilter BoardSceneTests" "$0" test-play & B=$!
@@ -31,7 +35,9 @@ case "$CMD" in
   test-edit|test-play)
     PLATFORM=$([[ $CMD == test-edit ]] && echo EditMode || echo PlayMode)
     XML="$OUT/$REPORT.xml"; rm -f "$XML"
-    "$UNITY" -batchmode -projectPath "$PROJECT" -runTests -testPlatform $PLATFORM ${=HEXORIA_TEST_ARGS:-} -testResults "$XML" -logFile "$LOG" ;;
+    # Without the flag each copy compiles the network packages with Burst in the background. The tests end before it does,
+    # so they never used the result, but the editor waits minutes for it before it closes.
+    "$UNITY" -batchmode --burst-disable-compilation -projectPath "$PROJECT" -runTests -testPlatform $PLATFORM ${=HEXORIA_TEST_ARGS:-} -testResults "$XML" -logFile "$LOG" ;;
   run)       METHOD="${1:?method missing}"; shift
              "$UNITY" -batchmode -quit -projectPath "$PROJECT" -executeMethod "$METHOD" -logFile "$LOG" "$@" ;;
   *) echo "Unknown command: $CMD"; exit 2 ;;

@@ -48,6 +48,10 @@ namespace Hexoria.Presentation.Settings
         [Header("Interface size")]
         [SerializeField, Range(0.5f, 1f)] private float smallInterface = 0.85f;
         [SerializeField, Range(1f, 1.5f)] private float largeInterface = 1.15f;
+        [Tooltip("Browser windows are often small. There the interface does not shrink with the window below this size…")]
+        [SerializeField, Range(0.5f, 1f)] private float webSmallest = 0.85f;
+        [Tooltip("…but never grows more than this, so that everything still fits.")]
+        [SerializeField, Range(1f, 1.5f)] private float webMostGrowth = 1.2f;
 
         [Header("Evening. Day is the light of the scene")]
         [SerializeField] private Lighting evening = new Lighting
@@ -58,6 +62,7 @@ namespace Hexoria.Presentation.Settings
 
         private Lighting _day;
         private float _panelScale;
+        private Vector2Int _window;
         private RenderPipelineAsset _pipeline;
         private UniversalRenderPipelineAsset _copy;
         private PictureQuality _shown = PictureQuality.High;
@@ -79,6 +84,11 @@ namespace Hexoria.Presentation.Settings
             Apply();
         }
 
+        private void Update()
+        {
+            if (_window.x != Screen.width || _window.y != Screen.height) ShowInterfaceSize();
+        }
+
         private void OnDisable()
         {
             settings.Changed -= Apply;
@@ -94,14 +104,32 @@ namespace Hexoria.Presentation.Settings
             GameSettings s = settings.Values;
             rig.SpeedFactor = s.CameraSpeed;
             rig.Calm = life.Calm = assembly.Calm = effects.Calm = s.ReduceMotion;
-            float scale = s.Interface == InterfaceSize.Small ? smallInterface : s.Interface == InterfaceSize.Large ? largeInterface : 1f;
-            if (!Mathf.Approximately(panel.scale, _panelScale * scale)) panel.scale = _panelScale * scale;
+            ShowInterfaceSize();
             ShowQuality(s.Quality);
             ShowLight(s.Light == LightMood.Evening ? evening : _day);
             if (s.FrameLimit == _frameLimit) return; // tools and tests set their own rate afterwards
             _frameLimit = s.FrameLimit;
             QualitySettings.vSyncCount = _frameLimit == 0 ? 1 : 0;
             Application.targetFrameRate = _frameLimit == 0 ? -1 : _frameLimit;
+        }
+
+        private void ShowInterfaceSize()
+        {
+            _window = new Vector2Int(Screen.width, Screen.height);
+            InterfaceSize size = settings.Values.Interface;
+            float scale = _panelScale * (size == InterfaceSize.Small ? smallInterface : size == InterfaceSize.Large ? largeInterface : 1f);
+            if (Application.platform == RuntimePlatform.WebGLPlayer) scale *= WebGrowth();
+            if (!Mathf.Approximately(panel.scale, scale)) panel.scale = scale;
+        }
+
+        /// <summary>The panel shrinks with the window, as it should on a screen of any sharpness. This is how much of that is too much.</summary>
+        private float WebGrowth()
+        {
+            const float cssDpi = 96f; // one unit of a web page, whatever the screen
+            float sharpness = Screen.dpi > 1f ? Screen.dpi / cssDpi : 1f;
+            Vector2Int design = panel.referenceResolution;
+            float shrunk = Mathf.Sqrt(_window.x / sharpness / design.x * (_window.y / sharpness / design.y)); // as the panel does, half width and half height
+            return Mathf.Clamp(webSmallest / Mathf.Max(shrunk, 0.01f), 1f, webMostGrowth);
         }
 
         private void ShowQuality(PictureQuality quality)

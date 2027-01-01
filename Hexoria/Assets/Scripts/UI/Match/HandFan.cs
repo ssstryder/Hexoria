@@ -17,6 +17,7 @@ namespace Hexoria.UI.Match
         // Proportions of the fan, relative to the size of one card.
         private const float Overlap = 0.52f, GroupGap = 0.14f, Spread = 0.86f;
         private const float DegreesPerCard = 1.7f, MaxDegrees = 11f, Drop = 0.09f;
+        private const float LeanShare = 0.6f; // the part of a leaning card that stands beside the actions, which are lower than the cards
         private const long DealMilliseconds = 20;
 
         private enum Kind { Resource, Development, ResourceBack, DevelopmentBack }
@@ -226,14 +227,15 @@ namespace Hexoria.UI.Match
                 steps += Width(i - 1) * Overlap;
             }
             float gap = groups > 1 ? Mathf.Min(width * GroupGap, area * 0.15f / (groups - 1)) : 0f;
-            float room = area - Width(n - 1) - gap * (groups - 1);
+            float turn = Mathf.Min(MaxDegrees, n * DegreesPerCard);
+            float lean = height * LeanShare * Mathf.Sin(turn * Mathf.Deg2Rad);
+            float room = area - 2f * lean - Width(n - 1) - gap * (groups - 1);
             float squeeze = steps > 0f ? Mathf.Clamp01(room / steps) : 1f;
             float span = steps * squeeze + gap * (groups - 1) + Width(n - 1);
 
             // In the middle of the screen, unless the actions beside it need the room.
-            float middle = Mathf.Clamp(_screen.worldBound.center.x - _root.worldBound.xMin, span / 2f, Mathf.Max(span / 2f, area - span / 2f));
+            float middle = Mathf.Clamp(_screen.worldBound.center.x - _root.worldBound.xMin, lean + span / 2f, Mathf.Max(lean + span / 2f, area - lean - span / 2f));
             float reach = Mathf.Max(span / 2f, width * 2f);
-            float turn = Mathf.Min(MaxDegrees, n * DegreesPerCard);
             float x = middle - span / 2f;
             int hovered = _hovered == null ? -1 : _slots.IndexOf(_hovered);
             float open = hovered < 0 ? 0f : Width(hovered) * Mathf.Max(0f, Spread - Overlap * squeeze);

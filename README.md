@@ -4,7 +4,8 @@ A 3D multiplayer strategy board game for 2 to 6 players: settle a hexagonal isla
 
 **Status: Phase 4 (menus, sound and effects).** Two to six people can play a whole match with their phones
 around one screen (**Local**), or each at their own computer with a direct connection or Unity Relay (**Multiplayer**).
-There are no computer opponents yet. See [Docs/STATUS.md](Docs/STATUS.md) for exactly what works.
+One person can play against one to five computer opponents (**Single player**). The same game runs in a browser, and
+browsers and the Windows and Mac apps can share a table. See [Docs/STATUS.md](Docs/STATUS.md) for exactly what works.
 
 ![A six-player match](Docs/images/match_6p.jpg)
 
@@ -27,6 +28,13 @@ each resource, and you press a card to trade it. The line above it always says w
 | Scroll | Zoom |
 | F / R | Focus the selected tile / show the whole board |
 | Esc | Menu with settings and the rules; goes back one step |
+
+## In a browser
+
+Build with **Hexoria → Build Web**, then run `node Tools/WebShell/pack.mjs` and `node Tools/WebTest/serve.mjs`, and open
+`http://127.0.0.1:8080/`. In **Multiplayer**, **Create a room** opens a private room and **Copy invite link** gives the address
+to send to friends. They open it, choose a name and press **Join room**. Direct and LAN rooms and the phone mode need
+the app. [Docs/WEB_DEPLOYMENT.md](Docs/WEB_DEPLOYMENT.md) (Portuguese) covers building, testing and publishing.
 
 ## Language
 

@@ -129,7 +129,10 @@ namespace Hexoria.Online.Phones
         public PhoneServer(IReadOnlyDictionary<string, PhoneFile> files, IPAddress address, int port)
         {
             _files = files;
-            _listener = new TcpListener(address, port) { ExclusiveAddressUse = true };
+            _listener = new TcpListener(address, port);
+            // Windows would let another program share the port. Elsewhere the same setting keeps a port that was just closed
+            // busy for a minute, so a host who closes and opens the room a few times would run out of ports.
+            if (Environment.OSVersion.Platform == PlatformID.Win32NT) _listener.ExclusiveAddressUse = true;
             _listener.Start();
             Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
             new Thread(Listen) { IsBackground = true, Name = "Phones" }.Start();

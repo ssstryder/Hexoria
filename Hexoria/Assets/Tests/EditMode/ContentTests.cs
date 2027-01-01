@@ -32,6 +32,16 @@ namespace Hexoria.Tests
             Assert.That(Lang.PortugueseName("Unknown expansion"), Is.EqualTo("Unknown expansion"));
         }
 
+        /// <summary>A tool that saves with the wrong encoding turns "ã" into two or more strange characters, and it still compiles.</summary>
+        [Test]
+        public void AccentsInTheSourcesAreWhole()
+        {
+            foreach (string folder in new[] { "Scripts", "UI", "StreamingAssets" })
+                foreach (string path in System.IO.Directory.GetFiles(System.IO.Path.Combine(Application.dataPath, folder), "*.*", System.IO.SearchOption.AllDirectories))
+                    if (path.EndsWith(".cs") || path.EndsWith(".uxml") || path.EndsWith(".js") || path.EndsWith(".html"))
+                        Assert.That(System.IO.File.ReadAllText(path), Does.Not.Match("[\u00C2\u00C3][\u0080-\u00BF\u0192\u2018-\u203A]|\u00E2\u20AC|\uFFFD"), path);
+        }
+
         [Test]
         public void Catalog_CoversTwoToSixPlayers_WithUniqueIds()
         {

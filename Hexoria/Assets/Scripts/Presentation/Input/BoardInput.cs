@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace Hexoria.Presentation.Input
 {
@@ -12,10 +13,13 @@ namespace Hexoria.Presentation.Input
     {
         [SerializeField] private InputActionAsset actions;
         [SerializeField, Min(1f)] private float clickTolerance = 6f;
+        [Tooltip("Two fingers this many times further apart zoom as much as one turn of the wheel.")]
+        [SerializeField, Range(1.01f, 2f)] private float pinchStep = 1.1f;
 
         private InputAction _point, _primary, _secondary, _zoom, _move, _turn, _focus, _recenter, _menu;
         private Vector2 _pressedAt;
         private Vector2 _lastPointer;
+        private Vector2 _fingers; // from one finger to the other. Zero while there are not two of them on the board
         private bool _pressIsOnBoard;
         private bool _turnIsOnBoard;
 
@@ -37,6 +41,9 @@ namespace Hexoria.Presentation.Input
         public bool PointerOverBoard { get; private set; }
         public bool IsPanning { get; private set; }
         public float TurnDrag { get; private set; }
+
+        /// <summary>Degrees that two fingers on the board turned in this frame, counterclockwise.</summary>
+        public float Twist { get; private set; }
         public float Zoom { get; private set; }
         public Vector2 Move { get; private set; }
         public float Turn { get; private set; }
@@ -62,7 +69,8 @@ namespace Hexoria.Presentation.Input
             actions.FindActionMap("Board", true).Disable();
             IsPanning = _pressIsOnBoard = _turnIsOnBoard = false;
             Move = Vector2.zero;
-            Turn = TurnDrag = Zoom = 0f;
+            Turn = TurnDrag = Twist = Zoom = 0f;
+            _fingers = Vector2.zero;
         }
 
         private void Update()
@@ -77,6 +85,7 @@ namespace Hexoria.Presentation.Input
             ReadSecondary();
             // Wheel units differ by platform and device, so only a bounded amount per frame is used.
             Zoom = PointerOverBoard ? Mathf.Clamp(_zoom.ReadValue<float>(), -1f, 1f) : 0f;
+            ReadFingers();
             ReadKeyboard();
         }
 
@@ -94,6 +103,32 @@ namespace Hexoria.Presentation.Input
             bool click = _pressIsOnBoard && !IsPanning;
             _pressIsOnBoard = IsPanning = false;
             if (click) Clicked?.Invoke(PointerPosition);
+        }
+
+        /// <summary>On a touch screen two fingers zoom and turn the board. One finger pans and selects, like the mouse.</summary>
+        private void ReadFingers()
+        {
+            Twist = 0f;
+            Vector2 before = _fingers;
+            _fingers = Vector2.zero;
+            Touchscreen screen = Touchscreen.current;
+            if (screen == null) return;
+            TouchControl first = null, second = null;
+            for (int i = 0; i < screen.touches.Count && second == null; i++)
+            {
+                TouchControl touch = screen.touches[i];
+                if (!touch.press.isPressed) continue;
+                if (first == null) first = touch;
+                else second = touch;
+            }
+            if (second == null) return;
+            Vector2 a = first.position.ReadValue(), b = second.position.ReadValue();
+            if (before == Vector2.zero && (PointerBlocked?.Invoke((a + b) / 2f) ?? false)) return;
+            _pressIsOnBoard = IsPanning = false; // the first finger neither pans nor clicks any more
+            _fingers = b - a;
+            if (before == Vector2.zero || _fingers == Vector2.zero) return;
+            Zoom = Mathf.Log(_fingers.magnitude / before.magnitude) / Mathf.Log(pinchStep);
+            Twist = Vector2.SignedAngle(before, _fingers);
         }
 
         private void ReadSecondary()

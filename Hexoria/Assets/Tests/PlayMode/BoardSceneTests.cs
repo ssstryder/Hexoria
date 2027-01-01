@@ -476,6 +476,28 @@ namespace Hexoria.Tests
         }
 
         [UnityTest]
+        public IEnumerator TwoFingers_ZoomAndTurn_WithoutSelecting()
+        {
+            InputSystem.AddDevice<Touchscreen>();
+            Vector2 middle = ScreenOf(_session.Board.Tiles[9].Coord);
+            float yaw = _rig.Yaw;
+            _input.BeginTouch(1, middle - new Vector2(40f, 0f));
+            yield return null;
+            _input.BeginTouch(2, middle + new Vector2(40f, 0f));
+            yield return null;
+            _input.MoveTouch(1, middle - new Vector2(70f, 30f));
+            _input.MoveTouch(2, middle + new Vector2(70f, 30f));
+            yield return null;
+            _input.EndTouch(2, middle + new Vector2(70f, 30f));
+            yield return null;
+            _input.EndTouch(1, middle - new Vector2(70f, 30f));
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That(_rig.Zoom01, Is.GreaterThan(0.2f));
+            Assert.That(Mathf.DeltaAngle(yaw, _rig.Yaw), Is.EqualTo(23f).Within(4f));
+            Assert.That(_selector.Selected, Is.Null);
+        }
+
+        [UnityTest]
         public IEnumerator FocusBeyondTheEdge_StaysOnTheBoard()
         {
             _rig.Focus(new Vector3(1000f, 0f, 1000f), 5f);

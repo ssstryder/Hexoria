@@ -10,7 +10,15 @@ namespace Hexoria.Editor
         private const string Cards = "Assets/Art/Cards/";
         private const string Palette = "Assets/Art/Textures/TEX_HexoriaPalette.png";
 
-        public override uint GetVersion() => 1;
+        // Players on the Web download everything before the first match, so that version gets lighter copies.
+        private const string Web = "WebGL";
+        private const float WebMusicQuality = 0.4f;
+        private const int WebCardSize = 512; // a card in the hand is at most 408 pixels tall, also on a sharp screen
+        private static readonly string[] ShownLarge = { "Levy", "Windfall", "Landmark", "Back" }; // these pictures have more detail to lose
+
+        public override uint GetVersion() => 3;
+
+        private bool ForWeb => context.selectedBuildTarget == BuildTarget.WebGL;
 
         private void OnPreprocessModel()
         {
@@ -40,7 +48,7 @@ namespace Hexoria.Editor
             // Effects must start at once, so they wait in memory. Long pieces are read from disk while they play.
             settings.loadType = effect ? AudioClipLoadType.DecompressOnLoad : AudioClipLoadType.Streaming;
             settings.compressionFormat = effect ? AudioCompressionFormat.ADPCM : AudioCompressionFormat.Vorbis;
-            settings.quality = 0.6f;
+            settings.quality = ForWeb && !effect ? WebMusicQuality : 0.6f; // the Web platform takes no settings of its own for sound
             importer.defaultSampleSettings = settings;
         }
 
@@ -49,12 +57,21 @@ namespace Hexoria.Editor
             var importer = (TextureImporter)assetImporter;
             if (assetPath.StartsWith(Cards))
             {
-                importer.npotScale = TextureImporterNPOTScale.None;
+                // The Web only compresses pictures with small copies when both sides are powers of two. The card stretches them back.
+                importer.npotScale = ForWeb ? TextureImporterNPOTScale.ToNearest : TextureImporterNPOTScale.None;
                 importer.mipmapEnabled = true; // the same picture is shown small in a hand and large in a dialog
                 importer.filterMode = FilterMode.Trilinear;
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.alphaIsTransparency = true;
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                // Without naming the format, the Web gets these pictures uncompressed.
+                if (!assetPath.StartsWith(Cards + "CARD_")) return;
+                bool large = System.Array.Exists(ShownLarge, name => assetPath.StartsWith(Cards + "CARD_" + name));
+                importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+                {
+                    name = Web, overridden = true, maxTextureSize = large ? 1024 : WebCardSize, format = TextureImporterFormat.BC7,
+                    compressionQuality = (int)TextureCompressionQuality.Best
+                });
                 return;
             }
             if (assetPath != Palette) return;

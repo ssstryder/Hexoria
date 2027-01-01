@@ -85,8 +85,10 @@ namespace Hexoria.Online
 
         /// <summary>What others need to enter: an address on the local network, or a code. Only the host knows it.</summary>
         public string Invitation { get; private set; } = "";
-        /// <summary>Whether a match that is left can be entered or hosted again later. Internet rooms only survive a lost connection.</summary>
+        /// <summary>Whether this match is on a network of its own, where the host's computer keeps it. Otherwise it lives in an internet room.</summary>
         public bool KeepsSeats => _internet == null;
+        /// <summary>Whether a guest who leaves now may sit down again while the match lasts.</summary>
+        public bool MayComeBack => KeepsSeats || _internet.ReturnTicket(_token) != null;
         public static bool InternetAvailable => InternetRooms.IsAvailable;
         public static bool NativeNetworkingAvailable => Application.platform != RuntimePlatform.WebGLPlayer;
 
@@ -95,7 +97,20 @@ namespace Hexoria.Online
         public string ListenAddress { get; set; } = "0.0.0.0";
         internal RoomHost Host => _host;
 
-        public bool CanReturn => NativeNetworkingAvailable && Store.ReadSeat() != null;
+        // A room without its players does not last, so an old seat in one leads nowhere.
+        private static readonly TimeSpan InternetSeatLasts = TimeSpan.FromHours(12);
+
+        /// <summary>The seat to return to, or null.</summary>
+        public OnlineStore.Seat LastSeat
+        {
+            get
+            {
+                OnlineStore.Seat seat = Store.ReadSeat(internet: true);
+                if (seat != null && InternetAvailable && DateTime.UtcNow - seat.Since < InternetSeatLasts) return seat;
+                return NativeNetworkingAvailable ? Store.ReadSeat(internet: false) : null;
+            }
+        }
+        public bool CanReturn => LastSeat != null;
         public bool CanResume => NativeNetworkingAvailable && Store.HasMatch;
         public bool CanResumeSaved => Store.HasPaused;
         public bool RestoringSeats { get; private set; }
@@ -103,7 +118,11 @@ namespace Hexoria.Online
         public bool Saving { get; private set; }
         private RoomHost _pendingRoom;
         private string _pendingOwner;
-        private bool _fromSave;
+        private bool _fromSave, _pageShowsRoom;
+        private bool _hostLeft; // the last thing the host said was goodbye
+        private float _lostAt;
+        private float _farewellAt;
+        private const float FarewellSeconds = 5f; // the access token changes now and then
 
         private void Awake() => Store = OnlineStore.Default();
 
@@ -114,16 +133,30 @@ namespace Hexoria.Online
             link.Connected += OnConnected;
             link.Lost += OnLost;
             link.Received += OnReceived;
+            Changed += TellPage;
         }
 
         private void OnDisable()
         {
+            Changed -= TellPage;
             StopMapping();
             link.GuestConnected -= OnGuestConnected;
             link.GuestLost -= OnGuestLost;
             link.Connected -= OnConnected;
             link.Lost -= OnLost;
             link.Received -= OnReceived;
+        }
+
+        /// <summary>Keeps the address of the web page and what it does when it closes in step with the room.</summary>
+        private void TellPage()
+        {
+            bool shows = Status != OnlineStatus.Offline && _internet != null && !_internet.Quick && Invitation.Length > 0;
+            if (shows) PageLink.Room(Invitation);
+            else if (Status == OnlineStatus.Offline && _pageShowsRoom) PageLink.Room("");
+            else if (Status != OnlineStatus.Offline) return; // an invitation in the address stays until its room is entered
+            _pageShowsRoom = shows;
+            if (_internet == null) PageLink.NoFarewell();
+            _farewellAt = 0;
         }
 
         // --- entering ------------------------------------------------------------------------------------------------
@@ -225,7 +258,7 @@ namespace Hexoria.Online
                     if (InternetAvailable && System.Text.RegularExpressions.Regex.IsMatch(endpoint, "^[A-Z0-9]{1,12}$"))
                     {
                         RestoringSeats = true;
-                        UseInternet(playerName, rooms => rooms.JoinAsync(endpoint), true, token);
+                        UseInternet(playerName, rooms => rooms.JoinAsync(endpoint), endpoint, token);
                         return;
                     }
                 }
@@ -276,8 +309,29 @@ namespace Hexoria.Online
         /// <summary>Goes back to the seat of a match that was left or lost.</summary>
         public void Return()
         {
-            OnlineStore.Seat seat = Store.ReadSeat();
-            if (seat != null) Join(seat.Address, Store.PlayerName, seat.Token);
+            OnlineStore.Seat seat = LastSeat;
+            if (seat == null) return;
+            if (seat.IsInternet) ReturnOverInternet(seat);
+            else Join(seat.Address, Store.PlayerName, seat.Token);
+        }
+
+        /// <summary>The same as coming back after a lost connection, except that this copy of the game knows nothing of the room yet.</summary>
+        private void ReturnOverInternet(OnlineStore.Seat seat)
+        {
+            InternetRooms rooms = Begin(Store.PlayerName, seat.Token);
+            _wasInMatch = true;
+            _dial = () => Await(() => rooms.Entered ? rooms.ReconnectAsync() : rooms.ReturnAsync(seat), () =>
+            {
+                Invitation = rooms.Code;
+                // The match can arrive before the service has said which room this is.
+                if (Status == OnlineStatus.InMatch) KeepSeat();
+                if (!link.IsActive) OnLost();
+                else Changed?.Invoke();
+            });
+            Status = OnlineStatus.Reconnecting;
+            _giveUpAt = Time.realtimeSinceStartup + giveUpSeconds;
+            Dial();
+            Changed?.Invoke();
         }
 
         private void Join(string address, string playerName, string token)
@@ -307,7 +361,7 @@ namespace Hexoria.Online
                 Changed?.Invoke();
                 return;
             }
-            UseInternet(playerName, rooms => rooms.JoinAsync(clean), joiningByCode: true);
+            UseInternet(playerName, rooms => rooms.JoinAsync(clean), clean);
         }
         public bool IsQuickMatch => _internet?.Quick == true;
         public void QuickMatch(string playerName)
@@ -316,9 +370,21 @@ namespace Hexoria.Online
             if (IsQuickMatch && Status == OnlineStatus.Connecting) Changed?.Invoke();
         }
 
-        private void UseInternet(string playerName, Func<InternetRooms, Task> enter, bool joiningByCode = false, string token = "")
+        private void UseInternet(string playerName, Func<InternetRooms, Task> enter, string code = null, string token = "")
         {
             if (!InternetAvailable) throw new InvalidOperationException("Internet rooms need a linked Unity Cloud project.");
+            InternetRooms rooms = Begin(playerName, token);
+            _dial = () => Await(rooms.ReconnectAsync, () => { if (!link.IsActive) OnLost(); });
+            Await(() => enter(rooms), () =>
+            {
+                Invitation = rooms.Code;
+                Changed?.Invoke();
+            }, code);
+        }
+
+        /// <summary>Starts an attempt that goes through an internet room.</summary>
+        private InternetRooms Begin(string playerName, string token)
+        {
             Begin(playerName);
             _token = token;
             InternetRooms rooms = null;
@@ -334,12 +400,7 @@ namespace Hexoria.Online
             {
                 if (_internet == rooms) GoOffline("Host transfer failed. The match could not be recovered.");
             };
-            _dial = () => Await(rooms.ReconnectAsync, () => { if (!link.IsActive) OnLost(); });
-            Await(() => enter(rooms), () =>
-            {
-                Invitation = rooms.Code;
-                Changed?.Invoke();
-            }, joiningByCode);
+            return rooms;
         }
 
         private bool StartOverRelay(bool asHost, RelayServerData relay)
@@ -357,7 +418,8 @@ namespace Hexoria.Online
             {
                 byte[] save = _internet.TakeMigration();
                 if (save == null || save.Length < 2) return false;
-                RoomHost restored = RoomHost.Migrate(save, Content(), this, () => new SecureRandomSource(), _token);
+                float? absent = _hostLeft ? null : Status == OnlineStatus.Reconnecting ? Time.realtimeSinceStartup - _lostAt : 0f;
+                RoomHost restored = RoomHost.Migrate(save, Content(), this, () => new SecureRandomSource(), _token, absent);
                 if (!match.IsRunning || restored.MatchVersion != match.State.Version) return false;
                 if (!link.StartServer(relay)) return false;
                 Occupy(restored, _token);
@@ -370,7 +432,8 @@ namespace Hexoria.Online
         }
 
         /// <summary>Continues on the main thread. Service errors end as a message instead of an unobserved exception.</summary>
-        private async void Await(Func<Task> start, Action done, bool joiningByCode = false)
+        /// <param name="code">What the player typed or was sent, when that is how they enter.</param>
+        private async void Await(Func<Task> start, Action done, string code = null)
         {
             int attempt = _attempt;
             try
@@ -386,7 +449,10 @@ namespace Hexoria.Online
                 if (Status == OnlineStatus.Reconnecting)
                 {
                     if (error == SessionError.SessionDeleted || error == SessionError.SessionNotFound)
+                    {
+                        ForgetSeat();
                         GoOffline("The online room has closed.");
+                    }
                     else
                     {
                         OnLost();
@@ -394,7 +460,11 @@ namespace Hexoria.Online
                     }
                     return;
                 }
-                GoOffline(InternetFailure(error, joiningByCode));
+                // The service has no code of its own for it. A private room only asks for a password while its match runs.
+                bool running = code != null && e.Message.Contains("password");
+                GoOffline(running ? Describe(RejectReason.MatchRunning) : InternetFailure(error, code != null));
+                // Someone who left this match has a seat in it, and opening its invitation again is asking for it.
+                if (running && LastSeat is { IsInternet: true } seat && seat.Address == code) Return();
             }
         }
 
@@ -433,6 +503,7 @@ namespace Hexoria.Online
             _name = playerName;
             Store.PlayerName = playerName;
             _token = "";
+            _hostLeft = false;
             Message = "";
             Status = OnlineStatus.Connecting;
             _connectDeadline = Time.realtimeSinceStartup + ConnectTimeout;
@@ -538,7 +609,9 @@ namespace Hexoria.Online
             host.Close(RejectReason.Saved);
             // Give the reliable close messages time to reach the guests before leaving Relay.
             await Awaitable.WaitForSecondsAsync(1f);
-            if (_host == host) GoOffline("Match saved. Resume it from Multiplayer.");
+            if (_host != host) return;
+            ForgetSeat();
+            GoOffline("Match saved. Resume it from Multiplayer.");
         }
 
         /// <summary>
@@ -554,6 +627,16 @@ namespace Hexoria.Online
             }
             if (IsHost) _host.Close();
             else _client?.SayGoodbye();
+            OnlineStore.Seat seat = Store.ReadSeat(internet: true);
+            if (seat != null && seat.Token == _token)
+            {
+                if (IsHost) ForgetSeat(); // the room closes with its host
+                else
+                {
+                    seat.Left = true;
+                    Store.WriteSeat(seat);
+                }
+            }
             GoOffline("");
         }
 
@@ -575,7 +658,9 @@ namespace Hexoria.Online
                     if (Time.realtimeSinceStartup >= deadline) throw new TimeoutException();
                     await Awaitable.NextFrameAsync();
                 }
-                if (_internet == rooms) GoOffline(""); // LeaveAsync elects the successor. Do not send RoomClosed.
+                if (_internet != rooms) return;
+                ForgetSeat();
+                GoOffline(""); // LeaveAsync elects the successor. Do not send RoomClosed.
             }
             catch (Exception e)
             {
@@ -611,7 +696,7 @@ namespace Hexoria.Online
         private void OnRoomChanged()
         {
             _wasInMatch = false;
-            if (Store.ReadSeat()?.Token == _token) Store.WriteSeat(null); // that match is over; a seat elsewhere is not
+            ForgetSeat(); // that match is over; a seat elsewhere is not
             match.Leave();
             ShowBoard(Room.BoardPlayers, Room.Seed);
             Status = OnlineStatus.InRoom;
@@ -623,7 +708,7 @@ namespace Hexoria.Online
         {
             RestoringSeats = false;
             _wasInMatch = true;
-            if (!IsHost && _internet == null) Store.WriteSeat(new OnlineStore.Seat { Address = Invitation, Token = _token });
+            KeepSeat();
             ShowBoard(state.Players.Count, (uint)state.Board.Seed);
             Status = OnlineStatus.InMatch;
             _presenceAt = Time.realtimeSinceStartup;
@@ -632,12 +717,27 @@ namespace Hexoria.Online
             Changed?.Invoke();
         }
 
+        /// <summary>
+        /// Remembers the seat, so the player can return after the game was closed. On a local network the host's computer keeps
+        /// the match itself; in an internet room another player takes over, so a host may come back as a guest.
+        /// </summary>
+        private void KeepSeat()
+        {
+            OnlineStore.Seat seat = _internet == null ? IsHost ? null : new OnlineStore.Seat { Address = Invitation, Token = _token }
+                : _internet.ReturnTicket(_token);
+            if (seat == null) return;
+            seat.Since = DateTime.UtcNow;
+            Store.WriteSeat(seat);
+        }
+
+        private void ForgetSeat() => Store.ForgetSeat(_token);
+
         private void OnUpdated(MatchUpdate update)
         {
             _presenceAt = Time.realtimeSinceStartup;
             if (update.State.Phase == MatchPhase.Finished)
             {
-                if (!IsHost && Store.ReadSeat()?.Token == _token) Store.WriteSeat(null);
+                ForgetSeat();
                 if (IsHost && _fromSave) { Store.ClearPaused(); _fromSave = false; }
             }
             match.Receive(update);
@@ -707,6 +807,7 @@ namespace Hexoria.Online
                 case OnlineStatus.InMatch:
                     // A place in the waiting room is not kept, so there is nothing to claim.
                     if (!_wasInMatch) _token = "";
+                    _lostAt = Time.realtimeSinceStartup;
                     Status = OnlineStatus.Reconnecting;
                     _giveUpAt = Time.realtimeSinceStartup + giveUpSeconds;
                     // Give Lobby time to elect a successor and publish its new Relay endpoint.
@@ -714,7 +815,8 @@ namespace Hexoria.Online
                     Changed?.Invoke();
                     break;
                 case OnlineStatus.Reconnecting:
-                    _retryAt = Time.realtimeSinceStartup + retrySeconds;
+                    // The service allows two entries in six seconds.
+                    _retryAt = Time.realtimeSinceStartup + (_internet != null && !_internet.Entered ? Mathf.Max(retrySeconds, 3.5f) : retrySeconds);
                     break;
             }
         }
@@ -723,7 +825,7 @@ namespace Hexoria.Online
         {
             if (reason == RejectReason.Saved)
             {
-                if (Store.ReadSeat()?.Token == _token) Store.WriteSeat(null);
+                ForgetSeat();
                 GoOffline("The host saved the match. Wait for a new seat invitation.");
                 return;
             }
@@ -732,7 +834,7 @@ namespace Hexoria.Online
                 GoOffline("Invalid seat invitation. Ask the host for a new one.");
                 return;
             }
-            if (reason == RejectReason.SeatGone && Store.ReadSeat()?.Token == _token) Store.WriteSeat(null);
+            if (reason == RejectReason.SeatGone || reason == RejectReason.Removed || reason == RejectReason.RoomClosed && !KeepsSeats) ForgetSeat();
             GoOffline(reason == RejectReason.RoomClosed && !KeepsSeats ? "The online room has closed." : Describe(reason));
         }
 
@@ -799,7 +901,8 @@ namespace Hexoria.Online
                 if (!IsHost && _internet != null)
                 {
                     message = _internet.Unwrap(message);
-                    if (message.Length == 2 && message[0] == 254)
+                    _hostLeft = message.Length == 2 && message[0] == 254;
+                    if (_hostLeft)
                     {
                         link.SendToHost(new byte[] { 253, message[1] });
                         return;
@@ -835,6 +938,12 @@ namespace Hexoria.Online
             if (_transferring) return;
             _host?.Tick(Mathf.Min(Time.unscaledDeltaTime, 1f));
             while (_ownMail.Count > 0) Read(_ownMail.Dequeue());
+            if (_internet != null && Time.realtimeSinceStartup >= _farewellAt)
+            {
+                _farewellAt = Time.realtimeSinceStartup + FarewellSeconds;
+                _internet.KeepFarewell();
+                Forget(_internet.RenewKeyAsync());
+            }
             if (Status == OnlineStatus.Connecting && Time.realtimeSinceStartup >= _connectDeadline)
                 GoOffline("Connection timed out. Check your connection and try again.");
             if (Status != OnlineStatus.Reconnecting) return;

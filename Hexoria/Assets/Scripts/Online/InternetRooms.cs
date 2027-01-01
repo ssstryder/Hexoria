@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Unity.Networking.Transport.Relay;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
+using Unity.Services.Lobbies;
 using Unity.Services.Multiplayer;
 using Unity.Services.Relay;
 using Unity.Services.Relay.Models;
@@ -29,8 +30,12 @@ namespace Hexoria.Online
         private ISession _session;
         private bool _left;
         private const string KeyName = "hexoriaRecovery";
+        private const string PreviousKeyName = "hexoriaRecoveryBefore";
+        private const string ReturnName = "hexoriaReturn";
         private readonly byte[] _creationKey = NewKey();
         private byte[] _sealed;
+        private byte[] _key; // what this host seals with after taking over; before that, the property says it
+        private bool _renewKey, _renewing;
         private static readonly TimeSpan NetworkOnly = TimeSpan.FromDays(1);
         private static readonly TimeSpan TransferTimeout = TimeSpan.FromSeconds(2);
         public event Action MigrationFailed;
@@ -46,14 +51,48 @@ namespace Hexoria.Online
 
         public static bool IsAvailable => !string.IsNullOrEmpty(Application.cloudProjectId);
         public string Code => _session?.Code ?? "";
+        public bool Entered => _session != null;
+        private bool IsHost => _session != null && _session.IsHost;
+
+        /// <summary>
+        /// What a player needs to enter a private room again while its match runs: the room is then closed with a password that
+        /// only its members know. Null for a public room, which is locked instead and only takes back who is still in it.
+        /// </summary>
+        public OnlineStore.Seat ReturnTicket(string token) =>
+            _session != null && _session.Properties.TryGetValue(ReturnName, out var key)
+                ? new OnlineStore.Seat { Address = Code, Token = token, Session = _session.Id, Password = key.Value } : null;
 
         public Task CreateAsync() => EnterAsync(async () => await MultiplayerService.Instance.CreateSessionAsync(Options(true)));
 
-        public Task JoinAsync(string code) => EnterAsync(() =>
-            MultiplayerService.Instance.JoinSessionByCodeAsync(code, new JoinSessionOptions { Type = _type }
-                // Select the local protocol even when the host uses a different transport.
-                .WithNetworkOptions(new NetworkOptions { RelayProtocol = RelayProtocol.Default })
-                .WithNetworkHandler(this).WithHostMigration(this, NetworkOnly, TransferTimeout)));
+        public Task JoinAsync(string code) => EnterAsync(async () =>
+        {
+            try { return await MultiplayerService.Instance.JoinSessionByCodeAsync(code, Joining(null)); }
+            catch (SessionException e) when (PageLink.InBrowser && e.Error == SessionError.SessionConflict)
+            {
+                // The page was closed without a farewell, so the service still counts this player in. Every tab is a player of its
+                // own, so nobody else is using that place.
+                foreach (string room in await LobbyService.Instance.GetJoinedLobbiesAsync())
+                    await LobbyService.Instance.RemovePlayerAsync(room, AuthenticationService.Instance.PlayerId);
+                return await MultiplayerService.Instance.JoinSessionByCodeAsync(code, Joining(null));
+            }
+        });
+
+        private JoinSessionOptions Joining(string password) => new JoinSessionOptions { Type = _type, Password = password }
+            // Select the local protocol even when the host uses a different transport.
+            .WithNetworkOptions(new NetworkOptions { RelayProtocol = RelayProtocol.Default })
+            .WithNetworkHandler(this).WithHostMigration(this, NetworkOnly, TransferTimeout);
+
+        /// <summary>
+        /// Enters again after the game was closed or its page reloaded. Whatever remains of the old place is given up first:
+        /// a host that disappeared is still the host for the service, and only without it does the room choose another.
+        /// </summary>
+        public Task ReturnAsync(OnlineStore.Seat seat) => EnterAsync(async () =>
+        {
+            try { await LobbyService.Instance.RemovePlayerAsync(seat.Session, AuthenticationService.Instance.PlayerId); }
+            catch (LobbyServiceException e) when (e.Reason == LobbyExceptionReason.PlayerNotFound || e.Reason == LobbyExceptionReason.EntityNotFound ||
+                e.Reason == LobbyExceptionReason.LobbyNotFound || e.Reason == LobbyExceptionReason.Forbidden) { /* no longer in it, which is what was wanted */ }
+            return await MultiplayerService.Instance.JoinSessionByIdAsync(seat.Session, Joining(seat.Password));
+        });
 
         public bool Quick { get; private set; }
 
@@ -176,9 +215,40 @@ namespace Hexoria.Online
                 !_session.Properties.TryGetValue(KeyName, out var property) ||
                 property.Visibility != VisibilityPropertyOptions.Private)
                 throw new InvalidOperationException("Missing private host key.");
+            return _key ?? ReadKey(property);
+        }
+
+        private static byte[] ReadKey(SessionProperty property)
+        {
             var key = Convert.FromBase64String(property.Value);
             if (key.Length != 64) throw new InvalidDataException();
             return key;
+        }
+
+        private static SessionProperty Secret(byte[] key) => new SessionProperty(Convert.ToBase64String(key), VisibilityPropertyOptions.Private);
+
+        /// <summary>
+        /// The host before knows the key this room was sealed with, and may come back as a guest who should see only one hand.
+        /// So a new host makes its own. The old one stays next to it for who takes over while packets sealed with it are around.
+        /// </summary>
+        public async Task RenewKeyAsync()
+        {
+            if (!_renewKey || _renewing || Migrating || !IsHost) return;
+            _renewing = true;
+            try
+            {
+                ISession session = _session;
+                IHostSession host = session.AsHost();
+                byte[] next = NewKey();
+                host.SetProperty(PreviousKeyName, Secret(HostKey()));
+                host.SetProperty(KeyName, Secret(next));
+                await host.SavePropertiesAsync(); // until the service has it, nobody else could open what it seals
+                if (session != _session || !session.IsHost) return;
+                _key = next;
+                _renewKey = false;
+                Debug.Log("[Hexoria] ONLINE new recovery key");
+            }
+            finally { _renewing = false; }
         }
 
         // The encrypted save travels in the same reliable packet as the filtered view.
@@ -216,10 +286,21 @@ namespace Hexoria.Online
         public byte[] TakeMigration()
         {
             if (_sealed == null) return null;
-            var keys = HostKey();
+            if (!IsHost) throw new InvalidOperationException("Missing private host key.");
+            byte[] save = Open(KeyName) ?? Open(PreviousKeyName) ?? throw new InvalidDataException();
+            _renewKey = true;
+            return save;
+        }
+
+        /// <summary>The last save, or null when this key did not seal it. Remembers the key that did.</summary>
+        private byte[] Open(string name)
+        {
+            if (!_session.Properties.TryGetValue(name, out var property) || property.Visibility != VisibilityPropertyOptions.Private) return null;
+            byte[] keys = ReadKey(property);
             using var mac = new HMACSHA256(keys[32..]);
             var expected = mac.ComputeHash(_sealed, 0, _sealed.Length - 32);
-            if (!CryptographicOperations.FixedTimeEquals(expected, _sealed[^32..])) throw new InvalidDataException();
+            if (!CryptographicOperations.FixedTimeEquals(expected, _sealed[^32..])) return null;
+            _key = keys;
             using var aes = Aes.Create();
             aes.Key = keys[..32];
             aes.IV = _sealed[..16];
@@ -227,14 +308,32 @@ namespace Hexoria.Online
             return decrypt.TransformFinalBlock(_sealed, 16, _sealed.Length - 48);
         }
 
-        /// <summary>A running match takes no strangers, so it should not be found.</summary>
+        /// <summary>A running match takes no strangers, so it should not be found. Its own players may still come back.</summary>
         public async Task SetOpenAsync(bool open)
         {
-            if (_session == null || !_session.IsHost) return;
+            if (!IsHost) return;
             IHostSession host = _session.AsHost();
-            if (host.IsLocked == !open) return;
-            host.IsLocked = !open;
+            if (_session.Properties.TryGetValue(ReturnName, out var key))
+            {
+                if (host.HasPassword == !open) return;
+                host.Password = open ? "" : key.Value; // the service removes a password that is empty
+            }
+            else
+            {
+                if (host.IsLocked == !open) return;
+                host.IsLocked = !open;
+            }
             await host.SavePropertiesAsync();
+        }
+
+        /// <summary>
+        /// Lets the page tell the service at once when it closes. The others need not wait for a new host then, and whoever
+        /// reloads can enter again without still being listed.
+        /// </summary>
+        public void KeepFarewell()
+        {
+            if (_session != null) PageLink.Farewell(_session.Id, AuthenticationService.Instance.PlayerId, AuthenticationService.Instance.AccessToken);
+            else PageLink.NoFarewell();
         }
 
         public async Task LeaveAsync()
@@ -257,15 +356,20 @@ namespace Hexoria.Online
                 int at = Array.IndexOf(args, "-hexoriaProfile");
                 if (at >= 0 && at + 1 < args.Length) options.SetProfile(args[at + 1]);
 #endif
+                if (PageLink.Profile.Length > 0) options.SetProfile(PageLink.Profile);
                 await UnityServices.InitializeAsync(options);
             }
             if (!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
         }
 
-        private SessionOptions Options(bool isPrivate) =>
-            new SessionOptions { Type = _type, MaxPlayers = MaxPlayers, IsPrivate = isPrivate,
-                SessionProperties = { [KeyName] = new SessionProperty(Convert.ToBase64String(_creationKey), VisibilityPropertyOptions.Private) } }
+        private SessionOptions Options(bool isPrivate)
+        {
+            var options = new SessionOptions { Type = _type, MaxPlayers = MaxPlayers, IsPrivate = isPrivate,
+                SessionProperties = { [KeyName] = Secret(_creationKey) } }
                 .WithRelayNetwork().WithNetworkHandler(this).WithHostMigration(this, NetworkOnly, TransferTimeout);
+            if (isPrivate) options.SessionProperties[ReturnName] = new SessionProperty(Guid.NewGuid().ToString("N"), VisibilityPropertyOptions.Member);
+            return options;
+        }
 
         async Task INetworkHandler.StartAsync(NetworkConfiguration configuration)
         {
@@ -274,7 +378,8 @@ namespace Hexoria.Online
             bool host = configuration.Role != NetworkRole.Client;
             if (host && _session != null && _sealed != null)
             {
-                for (int i = 0; i < 3 && !_session.Properties.ContainsKey(KeyName); i++)
+                // The keys arrive with the role. Who was the host before may still hold one that has been replaced since.
+                for (int i = 0; i < 3 && Open(KeyName) == null && Open(PreviousKeyName) == null; i++)
                 {
                     if (i > 0) await Awaitable.WaitForSecondsAsync(1f);
                     await _session.RefreshAsync();

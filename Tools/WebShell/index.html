@@ -6,7 +6,14 @@
   <meta name="theme-color" content="#113648">
   <meta name="referrer" content="no-referrer">
   <title>Hexoria</title>
+  <meta name="description" content="Settle the island with your friends, right in the browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hexoria">
+  <meta property="og:description" content="Povoa a ilha com os teus amigos, diretamente no navegador. · Settle the island with your friends.">
+  <meta property="og:image" content="{{site}}assets/card.jpg">
+  <meta property="og:url" content="{{site}}">
   <link rel="icon" href="assets/hexoria.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/YoungSerif-Regular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="game.css">
   <script defer src="hexoria-build.js"></script>
   <script defer src="game.js"></script>
@@ -15,7 +22,7 @@
   <main id="unity-fullscreen-container">
     <canvas id="unity-canvas" tabindex="-1" aria-label="Hexoria"></canvas>
     <section id="welcome" aria-labelledby="title">
-      <img class="island" src="assets/island.jpg" alt="">
+      <img class="island" src="assets/island.webp" alt="" fetchpriority="high">
       <img class="compass" src="assets/compass.svg" alt="">
       <div class="languages" role="group" aria-label="Language / Idioma">
         <button lang="en" data-lang="en" aria-pressed="true">EN</button>
@@ -24,15 +31,31 @@
       <div class="intro">
         <img class="crest" src="assets/hexoria.svg" alt="">
         <h1 id="title">Hexoria</h1>
+        <p id="invited" hidden></p>
         <div id="loading">
           <div class="label"><span id="status" role="status">Loading the island…</span><span id="percent"></span></div>
-          <progress id="progress" aria-labelledby="status" max="1"></progress>
+          <progress id="progress" aria-labelledby="status" max="1" value="0"></progress>
         </div>
         <p id="issue" role="alert" hidden></p>
         <button id="retry" hidden>Try again</button>
         <noscript>Enable JavaScript to play. / Ativa o JavaScript para jogar.</noscript>
       </div>
     </section>
+    <aside id="turn" hidden>
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" width="64" aria-hidden="true">
+        <rect x="15" y="5" width="18" height="32" rx="3"/><path d="M6 30c0 7 5 12 12 13m0 0-5 3m5-3-4-5"/>
+      </svg>
+      <p id="turn-text"></p>
+      <button id="turn-close"></button>
+    </aside>
+    <dialog id="share" aria-labelledby="share-title">
+      <h2 id="share-title"></h2>
+      <input id="share-text" readonly>
+      <div class="choices">
+        <button id="share-close"></button>
+        <button id="share-copy" class="main"></button>
+      </div>
+    </dialog>
   </main>
   <footer hidden>
     <img src="assets/hexoria.svg" width="21" alt="">

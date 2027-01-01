@@ -8,9 +8,12 @@ mergeInto(LibraryManager.library, {
       return lang === "en" ? 0 : (lang === "pt" || lang === "pt-PT") ? 1 : -1;
     } catch (e) { return -1; }
   },
+  HexoriaSetPageLanguage: function (code) { if (window.hexoriaPage) window.hexoriaPage.language(UTF8ToString(code)); },
+  HexoriaPlaying: function (on) { if (window.hexoriaPage) window.hexoriaPage.playing(!!on); },
   HexoriaCopy: function (ptr, label) {
     var text = UTF8ToString(ptr), title = UTF8ToString(label);
-    var manual = function () { window.prompt(title, text); };
+    // Some browsers only let a real button of the page write to the clipboard.
+    var manual = function () { if (window.hexoriaPage) window.hexoriaPage.share(text); else window.prompt(title, text); };
     if (navigator.clipboard && navigator.clipboard.writeText)
       navigator.clipboard.writeText(text).catch(manual);
     else manual();

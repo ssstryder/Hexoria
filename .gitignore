@@ -15,3 +15,6 @@
 .env*
 # 75 MB; Tools/video makes it again. The light 720p film is kept.
 /Video/Hexoria_gameplay_1080p.mp4
+
+# Browser tests
+Tools/WebTest/node_modules/

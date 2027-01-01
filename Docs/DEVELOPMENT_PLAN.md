@@ -63,4 +63,4 @@ See [IDEIAS.md](IDEIAS.md) for the remaining priorities.
 | Balance on the new 13, 16, 24 and 29 hex boards | Fairness limits now; bot-against-bot statistics in Phase 5 |
 | Service costs and quotas | Check current Unity pricing before public matchmaking |
 | Similarity to existing games | Original names, art and text. Get a legal and trademark check of the rules text and the name before release |
-| Repository size | The project is in Git, in a private GitHub repository, without Git LFS: about 130 MB, of which the sounds are 68 MB. Builds and the 1080p film stay out. Move large files to LFS before the art or sound library grows |
+| Repository size | The project is in Git, in a public GitHub repository, without Git LFS: about 130 MB, of which the sounds are 68 MB. Builds and the 1080p film stay out. Move large files to LFS before the art or sound library grows |

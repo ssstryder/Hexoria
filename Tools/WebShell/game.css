@@ -5,7 +5,9 @@
 body {
   margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
   background: #101f28; color: #fff3da; font: 17px/1.45 Instrument, sans-serif;
+  -webkit-user-select: none; user-select: none; /* dragging the map or Ctrl+A must not mark the page's own words */
 }
+input, #issue { -webkit-user-select: text; user-select: text; }
 main { flex: 1; position: relative; min-height: 0; }
 canvas { width: 100%; height: 100%; display: block; outline: none; }
 #welcome {
@@ -23,15 +25,32 @@ canvas { width: 100%; height: 100%; display: block; outline: none; }
 h1 { margin: .1em 0 .45em; font: 400 min(7.7vw, 125px)/1 Young, Georgia, serif; letter-spacing: -.025em; }
 .label { display: flex; justify-content: space-between; gap: 12px; }
 #percent { font-variant-numeric: tabular-nums; color: #f9cd86; }
+#invited { margin: -.4em 0 1.1em; font-size: 21px; color: #f9cd86; }
 progress { display: block; margin-top: 12px; width: 100%; height: 6px; border: 0; border-radius: 6px; overflow: hidden; appearance: none; background: #dcebe642; accent-color: #efb865; }
 progress::-webkit-progress-bar { background: transparent; }
 progress::-webkit-progress-value { background: #efb865; }
 progress::-moz-progress-bar { background: #efb865; }
 .languages { position: absolute; top: max(20px, env(safe-area-inset-top)); right: 3vw; padding: 3px; border: 1px solid #fff3da59; border-radius: 6px; background: #0c303fee; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 8px 14px; cursor: pointer; border-radius: 4px; }
+/* Only the page's own buttons and fields: on phones Unity adds a field and an OK button of its own to the body. */
+:where(main, footer) button { font: inherit; color: inherit; background: none; border: 0; padding: 8px 14px; cursor: pointer; border-radius: 4px; }
 button:focus-visible { outline: 3px solid #ffd79a; outline-offset: 3px; }
 button:hover { background: #fff3da25; }
-button[aria-pressed="true"], #retry { background: #efb865; color: #102c37; }
+button[aria-pressed="true"], #retry, button.main { background: #efb865; color: #102c37; }
+#turn {
+  position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 30px; text-align: center; background: #0f2e3df2;
+}
+#turn svg { color: #efb865; }
+#turn p { margin: 0; max-width: 20em; font-size: 20px; }
+#turn button { border: 1px solid #fff3da59; }
+dialog {
+  width: min(92vw, 520px); padding: 26px 28px; border: 1px solid #efb86580; border-radius: 10px;
+  background: #143a4c; color: inherit; box-shadow: 0 18px 50px #0009;
+}
+dialog::backdrop { background: #0a1a22b3; }
+h2 { margin: 0 0 14px; font: 400 25px/1.2 Young, Georgia, serif; }
+:where(main) input { width: 100%; padding: 11px 13px; font: inherit; color: #102c37; background: #fff3da; border: 0; border-radius: 5px; }
+.choices { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 footer { background: #101f28; display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 14px; font-size: 15px; }
 small { color: #becac9; }
 #expand { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
@@ -41,6 +60,11 @@ small { color: #becac9; }
   .intro { width: min(100%, 520px); text-shadow: 0 2px 6px #0c303f; }
   h1 { font-size: min(17vw, 104px); }
   .compass { display: none; }
+}
+@media (max-height: 480px) { /* a phone on its side: every line of the screen goes to the board */
+  footer { position: absolute; top: 0; left: 50%; height: auto; padding: 0; background: none; transform: translateX(-50%); }
+  footer img, footer > span, footer small, #fullscreen { display: none; }
+  #expand { margin: 0; padding: 10px 16px; opacity: .75; }
 }
 @media (max-height: 600px) {
   .compass, .crest { display: none; }

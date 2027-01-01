@@ -16,8 +16,13 @@ Partimos da versão 0.4.8. Consultar o [estado dos testes](STATUS.md), a [lista 
 ## Menus e acesso pelo navegador · 0.4.12
 
 - [x] Separar a criação de sala da entrada por código, com rede local e configuração direta em páginas próprias. Mostrar as opções de dificuldade e o número de adversários sem obrigar a percorrer os valores.
-- [ ] Avaliar um protótipo Web para computador com modo individual e salas privadas. Usar Unity Relay com WebSockets seguros. A [documentação do Unity](https://docs.unity.com/en-us/mps-sdk/relay-limitations) descreve as limitações de UDP no navegador. Manter a ligação direta, UPnP e o servidor local de telemóveis na aplicação nativa.
-- [ ] Num alojamento de testes HTTPS, validar dois navegadores e uma sessão mista com Windows. Só depois disponibilizar um convite que preencha o código e peça confirmação antes de entrar. Excluir convites de retoma, IP e códigos de lugares privados dos links partilháveis. Medir tempo de carregamento, reconexão e migração de anfitrião.
+- [x] Criar a versão Web para computador com modo individual e salas privadas, pelo Unity Relay com WebSockets seguros. A ligação direta, o UPnP e os telemóveis na mesma sala continuam só nas aplicações. Ver [WEB_DEPLOYMENT](WEB_DEPLOYMENT.md).
+- [x] Convite por link que preenche o código e pede confirmação antes de entrar. Os convites de retoma, o IP e os códigos de lugares privados ficam fora do link.
+- [x] Medir descarga, reconexão e migração de anfitrião no computador de desenvolvimento. Resultados em [STATUS](STATUS.md).
+- [ ] Publicar em `jogar.tugle.pt` e repetir os testes no endereço definitivo, com pessoas em redes diferentes.
+- [ ] Testar em Safari e Chrome verdadeiros, e em telemóveis e tablets físicos. Até aqui só houve navegadores automatizados.
+- [ ] Testar uma mesa mista com Windows.
+- [ ] Antes de divulgar fora do grupo de amigos: retirar o `noindex` de `_headers`, acompanhar o consumo do Relay e decidir o que fazer perto do limite gratuito (50 jogadores ligados em média por mês).
 
 ## Progresso P1 da versão 0.4.11 para Windows
 

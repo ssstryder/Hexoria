@@ -299,6 +299,7 @@ namespace Hexoria.UI.Match
 
         private void Refresh()
         {
+            BrowserBridge.Playing(session.IsRunning && session.State.Phase != MatchPhase.Finished);
             if (!session.IsRunning) return;
             MatchState s = session.State;
             if (!presenter.Busy)
@@ -504,7 +505,7 @@ namespace Hexoria.UI.Match
             {
                 string message = Lang.T("The others play on and your seat only does what it must.",
                     "Os outros continuam a jogar. O jogo só fará as jogadas obrigatórias por ti.");
-                string returnHint = online.KeepsSeats
+                string returnHint = online.MayComeBack
                     ? Lang.T(" You can return while the match lasts.", " Podes voltar enquanto a partida durar.")
                     : Lang.T(" You cannot come back.", " Não poderás regressar.");
                 _dialogs.Leave(p, message + returnHint, online.Leave);

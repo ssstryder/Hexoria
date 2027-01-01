@@ -166,7 +166,7 @@ namespace Hexoria.Presentation.CameraControl
 
         private void ReadInput(float dt)
         {
-            _targetYaw += (input.Turn * turnSpeed * dt + input.TurnDrag * dragTurnSpeed) * SpeedFactor;
+            _targetYaw += (input.Turn * turnSpeed * dt + input.TurnDrag * dragTurnSpeed) * SpeedFactor + input.Twist;
             _targetZoom = Mathf.Clamp01(_targetZoom + input.Zoom * zoomStep * SpeedFactor);
 
             if (input.Move != Vector2.zero)
