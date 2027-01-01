@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
   id: desert
   displayName: Desert
-  description: Wind, sand and stone. Nothing is harvested here.
+  description: Wind sculpts the dunes of the Algarve. Nothing grows here for harvest.
   resource: {fileID: 0}
   tilePrefabs:
   - {fileID: 5765821425513625574, guid: 98b522cb7d9b5493a9384b080f6905ec, type: 3}

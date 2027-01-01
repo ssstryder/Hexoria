@@ -136,8 +136,12 @@ def main():
     if failed:
         print("[library] nothing was exported; fix the problems above first")
         sys.exit(1)
+    only = set(sys.argv[sys.argv.index("--only")+1].split(",")) if "--only" in sys.argv else None
+    if only and only.difference(manifest):
+        raise ValueError(f"Unknown models: {only.difference(manifest)}")
     for obj in objects:
-        export(obj, os.path.join(ART, "Models", FOLDERS[obj.name.split("_")[0]], obj.name + ".fbx"))
+        if not only or obj.name in only:
+            export(obj, os.path.join(ART, "Models", FOLDERS[obj.name.split("_")[0]], obj.name + ".fbx"))
 
     with open(os.path.join(ROOT, "Blender", "asset_manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2)
@@ -151,4 +155,5 @@ def main():
     print("[library] built", len(objects), "assets;", sum(m["triangles"] for m in manifest.values()), "triangles")
 
 
-main()
+if __name__ == "__main__":
+    main()

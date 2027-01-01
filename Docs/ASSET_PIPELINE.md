@@ -11,6 +11,40 @@ anything if a model is over its triangle budget or leaves the hex footprint.
 Unity applies import settings by itself (`HexoriaImportRules`). Existing prefabs pick up new geometry. For a **new** model, run
 **Hexoria > Create Missing Content** to get its prefab, then reference it from a ScriptableObject.
 
+## Portuguese buildings
+
+To refresh these four FBX files, the library and the corresponding icons, run from the project root:
+
+```bash
+blender --background --factory-startup --python-exit-code 1 --python Blender/scripts/build_library.py -- --only PCE_Settlement_01,PCE_City_01,BLD_Harbor_01,ENV_Boat_01
+blender --background --factory-startup --python-exit-code 1 --python Blender/scripts/phone_art.py -- --buildings-only
+blender --background --factory-startup --python-exit-code 1 --python Blender/scripts/card_art.py -- --only Settlement,City
+```
+
+The FBX filter still rebuilds and checks the full library, palette, manifest and animation placements.
+Phone WebP images go straight into StreamingAssets. Copy only the updated ICO_Settlement, ICO_City and ICO_Team_0 through ICO_Team_5 PNG files from Blender/card_renders to Hexoria/Assets/Art/Cards.
+
+## Portuguese landscapes
+
+The terrain layouts in `terrain.py` use local details from `landscape.py`. Run the following from the repository root to regenerate the eleven terrain models and six phone images.
+
+```bash
+blender --background --factory-startup --python-exit-code 1 --python Blender/scripts/build_library.py -- --only HEX_Forest_01,HEX_Forest_02,HEX_Farmland_01,HEX_Farmland_02,HEX_Pasture_01,HEX_Pasture_02,HEX_Mountain_01,HEX_Mountain_02,HEX_Quarry_01,HEX_Quarry_02,HEX_Desert_01
+blender --background --factory-startup --python-exit-code 1 --python Blender/scripts/phone_art.py -- --terrain-only
+```
+
+Check `life.json` against the existing animation paths whenever seeded placement changes. Keep the centre clear for number tokens and the outer rim clear for roads and buildings.
+
+## Roads and raider
+
+Run these commands from the repository root. The first updates two FBX files and the library. The second publishes the selected cards and icon to Unity and the phone client. The third renders the six team roads and the neutral raider for phones.
+
+```bash
+blender --background --factory-startup --python-exit-code 1 --python Blender/scripts/build_library.py -- --only PCE_Road_01,OBJ_Raider_01
+blender --background --factory-startup --python-exit-code 1 --python Blender/scripts/card_art.py -- --only Patrol,RoadCrew,Road --publish
+blender --background --factory-startup --python-exit-code 1 --python Blender/scripts/phone_art.py -- --routes-only
+```
+
 ## Conventions
 
 | Topic | Rule |

@@ -197,9 +197,41 @@ namespace Hexoria.DevTools
         private IEnumerator Shoot(string shot)
         {
             yield return new WaitForSecondsRealtime(shot.Contains("dice") ? 0f : 0.9f); // camera easing
+            // Hidden Windows players can have no readable back buffer. For model checks,
+            // render the board camera directly without the menu or player hands.
+            if (Environment.GetCommandLineArgs().Contains("-hexoriaBoardOnly"))
+            {
+                if (shot == "03_ready_to_roll" || shot == "12_victory" || shot == "14_board_6p")
+                    CaptureBoard(Path.Combine(_folder, shot + ".png"));
+                yield break;
+            }
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(_folder, shot + ".png"));
             yield return new WaitForSecondsRealtime(0.25f);
+        }
+
+        private static void CaptureBoard(string path)
+        {
+            Camera camera = Camera.main;
+            var previous = camera.targetTexture;
+            var active = RenderTexture.active;
+            var target = RenderTexture.GetTemporary(Screen.width, Screen.height, 24);
+            var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            try
+            {
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                File.WriteAllBytes(path, image.EncodeToPNG());
+            }
+            finally
+            {
+                camera.targetTexture = previous;
+                RenderTexture.active = active;
+                RenderTexture.ReleaseTemporary(target);
+                Destroy(image);
+            }
         }
     }
 }

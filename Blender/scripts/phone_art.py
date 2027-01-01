@@ -37,6 +37,11 @@ def linear(c):
 def region(model):
     kit = terrain.TILES[model](model)
     for i, part in enumerate(terrain.LIFE.get(model, [])):
+        if part["model"] in ("MillSails", "Cart"):
+            spot = part["at"]
+            make = props.mill_sails if part["model"] == "MillSails" else props.cart
+            kit.add(make(rng_for(model)), spot["x"], spot["y"], spot["z"], part["turn"], part.get("scale", 1))
+            continue
         if part["model"].find("Sheep") < 0:
             continue
         sheep = props.sheep(rng_for(f"phone{i}"))
@@ -74,14 +79,23 @@ def main():
         bpy.data.objects.remove(obj)
 
     plain = card_art.material(image, "MAT_Team", linear(TEAMS[0]))
-    for kind, model in REGIONS.items():
-        show(region(model), "HEX_" + kind, plain, 0, 300, SPAN, 90, 0)
-    show(pieces.raider("OBJ_Raider_01"), "PCE_Raider", plain, 0, 128, 0.52, 40, 0.18)
+    buildings_only = "--buildings-only" in sys.argv
+    routes_only = "--routes-only" in sys.argv
+    if not buildings_only and not routes_only:
+        for kind, model in REGIONS.items():
+            show(region(model), "HEX_" + kind, plain, 0, 300, SPAN, 90, 0)
+        if "--terrain-only" in sys.argv:
+            return
+    if not buildings_only:
+        show(pieces.raider("OBJ_Raider_01"), "PCE_Raider", plain, 0, 128, 0.52, 40, 0.18)
     for i, color in enumerate(TEAMS):
         team = card_art.material(image, f"MAT_Team{i}", linear(color))
+        if not buildings_only:
+            show(pieces.road("PCE_Road_01"), f"PCE_Road_{i}", team, 0, 160, 0.70, 90, 0)
+        if routes_only:
+            continue
         show(pieces.settlement("PCE_Settlement_01"), f"PCE_Settlement_{i}", team, 30, 112, 0.42, 45, 0.09)
         show(pieces.city("PCE_City_01"), f"PCE_City_{i}", team, 30, 128, 0.52, 45, 0.13)
-        show(pieces.road("PCE_Road_01"), f"PCE_Road_{i}", team, 0, 160, 0.70, 90, 0)
         # The house beside a player's name in the game itself
         house = pieces.settlement("PCE_Settlement_01").to_object("house", mat, scene.collection, team)
         house.rotation_euler = (0, 0, math.radians(30))
@@ -91,4 +105,5 @@ def main():
         bpy.data.objects.remove(house)
 
 
-main()
+if __name__ == "__main__":
+    main()

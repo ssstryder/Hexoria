@@ -31,7 +31,9 @@ namespace Hexoria.Core.Online
         SeatGone,
         Removed,
         SeatTakenOver,
-        RoomClosed
+        RoomClosed,
+        InvalidInvite,
+        Saved
     }
 
     public sealed class RoomMember
@@ -103,7 +105,7 @@ namespace Hexoria.Core.Online
 
     internal static class RoomWire
     {
-        public const int Protocol = 1;
+        public const int Protocol = 2;
         public const int LongestName = 14;
 
         public static byte[] Pack(ClientMessage kind, Action<BinaryWriter> body = null) => Pack((byte)kind, body);

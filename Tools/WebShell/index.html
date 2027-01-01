@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#113648">
+  <meta name="referrer" content="no-referrer">
+  <title>Hexoria</title>
+  <link rel="icon" href="assets/hexoria.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="game.css">
+  <script defer src="hexoria-build.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main id="unity-fullscreen-container">
+    <canvas id="unity-canvas" tabindex="-1" aria-label="Hexoria"></canvas>
+    <section id="welcome" aria-labelledby="title">
+      <img class="island" src="assets/island.jpg" alt="">
+      <img class="compass" src="assets/compass.svg" alt="">
+      <div class="languages" role="group" aria-label="Language / Idioma">
+        <button lang="en" data-lang="en" aria-pressed="true">EN</button>
+        <button lang="pt-PT" data-lang="pt-PT" aria-pressed="false">PT-PT</button>
+      </div>
+      <div class="intro">
+        <img class="crest" src="assets/hexoria.svg" alt="">
+        <h1 id="title">Hexoria</h1>
+        <div id="loading">
+          <div class="label"><span id="status" role="status">Loading the island…</span><span id="percent"></span></div>
+          <progress id="progress" aria-labelledby="status" max="1"></progress>
+        </div>
+        <p id="issue" role="alert" hidden></p>
+        <button id="retry" hidden>Try again</button>
+        <noscript>Enable JavaScript to play. / Ativa o JavaScript para jogar.</noscript>
+      </div>
+    </section>
+  </main>
+  <footer hidden>
+    <img src="assets/hexoria.svg" width="21" alt="">
+    <span>Hexoria</span><small id="version"></small>
+    <button id="expand" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" aria-hidden="true">
+        <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+      </svg><span id="fullscreen">Full screen</span>
+    </button>
+  </footer>
+</body>
+</html>

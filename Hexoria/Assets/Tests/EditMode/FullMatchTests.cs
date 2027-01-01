@@ -48,6 +48,32 @@ namespace Hexoria.Tests
         }
 
         [Test]
+        public void ComputerPlayersUsePrivateViewsAndCompleteTrades()
+        {
+            int counters = 0, deals = 0;
+            for (ulong seed = 1; seed <= 4; seed++)
+            {
+                var board = MapGenerator.Generate(TestMaps.Settings(), seed).Board;
+                var engine = new MatchEngine(board, TestMatch.Rules(), new[] { "A", "B", "C", "D" }, new SeededRandomSource(seed));
+                var bots = Enumerable.Range(0, 4).Select(i => new ComputerPlayer(seed + (ulong)i, (BotDifficulty)(i % 3))).ToArray();
+                Assert.Throws<System.ArgumentException>(() => bots[engine.State.SeatToAct].Next(engine.State));
+                for (int step = 0; engine.State.Phase != MatchPhase.Finished; step++)
+                {
+                    Assert.That(step, Is.LessThan(3000));
+                    int seat = engine.State.SeatToAct;
+                    MatchCommand move = bots[seat].Next(MatchView.For(engine.State, seat));
+                    Assert.That(move.Player, Is.EqualTo(seat));
+                    var result = engine.Execute(move);
+                    Assert.That(result.Accepted, Is.True, $"{seed} {step} {move} {result.Refusal}");
+                    if (move is OfferTrade offer && offer.CounterTo != 0) counters++;
+                    deals += result.Events.OfType<TradeCompleted>().Count();
+                }
+            }
+            Assert.That(counters, Is.Positive);
+            Assert.That(deals, Is.Positive);
+        }
+
+        [Test]
         public void ASnapshotAtAnyMoment_ContinuesIdentically()
         {
             var board = MapGenerator.Generate(TestMaps.Settings(), 5).Board;

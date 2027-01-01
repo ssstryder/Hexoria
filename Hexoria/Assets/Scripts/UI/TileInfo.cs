@@ -22,7 +22,8 @@ namespace Hexoria.UI
             Produces = tile.IsProducing;
             Resource = resource;
             Number = tile.Number.ToString(CultureInfo.InvariantCulture);
-            Odds = string.Format(CultureInfo.InvariantCulture, "{0} in {1} ({2:0.#}%)", tile.Pips, DiceOdds.Combinations,
+            Odds = string.Format(Lang.Pt ? CultureInfo.GetCultureInfo("pt-PT") : CultureInfo.InvariantCulture,
+                Lang.T("{0} in {1} ({2:0.#}%)", "{0} em {1} ({2:0.#}%)"), tile.Pips, DiceOdds.Combinations,
                 DiceOdds.Probability(tile.Number) * 100f);
             Harbors = harbors;
         }
@@ -30,7 +31,7 @@ namespace Hexoria.UI
         public static TileInfo For(BoardState board, HexCoord hex, ContentCatalog catalog)
         {
             if (!board.TryGetTile(hex, out BoardTile tile)) throw new KeyNotFoundException($"No tile at {hex}.");
-            string resource = tile.Resource.IsNone ? "" : catalog.GetResource(tile.Resource).DisplayName;
+            string resource = tile.Resource.IsNone ? "" : Lang.Name(catalog.GetResource(tile.Resource).DisplayName);
             return new TileInfo(catalog.GetTerrain(tile.Terrain), tile, resource, DescribeHarbors(board, hex, catalog));
         }
 
@@ -41,7 +42,7 @@ namespace Hexoria.UI
             for (int i = 0; i < HexCoord.DirectionCount; i++)
             {
                 if (!board.TryGetHarbor(hex.Corner(i), out Harbor harbor) || !seen.Add(harbor.Edge)) continue;
-                string goods = harbor.IsGeneric ? "Any" : catalog.GetResource(harbor.Resource).DisplayName;
+                string goods = harbor.IsGeneric ? Lang.T("Any", "Qualquer") : Lang.Name(catalog.GetResource(harbor.Resource).DisplayName);
                 names.Add($"{goods} {harbor.Ratio}:1");
             }
             return string.Join(", ", names);

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
   id: mountain
   displayName: Mountain
-  description: Bare slate peaks with veins of ore under the snowline.
+  description: Stone cairns mark the trail to the ore veins of Serra da Estrela.
   resource: {fileID: 11400000, guid: 578fdfeee3b8641f9b5cc47bc0e60af2, type: 2}
   tilePrefabs:
   - {fileID: 513093440892461903, guid: e7aa1c860902e465eadde29f1e57a47a, type: 3}

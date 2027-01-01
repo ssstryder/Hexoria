@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
   id: pasture
   displayName: Pasture
-  description: Open grazing where the flocks outnumber the people.
+  description: Sheep graze between the dry stone walls of the Beiras.
   resource: {fileID: 11400000, guid: e2696275dba9f423a8cb4ca9747dad12, type: 2}
   tilePrefabs:
   - {fileID: 580146600577390040, guid: 9413fa2045eb743ada4ea474db7b3ccf, type: 3}

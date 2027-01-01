@@ -22,25 +22,37 @@ namespace Hexoria.UI.Match
 
             VisualElement actions = root.Q("actions");
             actions.Clear();
-            actions.Add(_road = Build("build-road", "Road", Ui.Picture(theme.RoadIcon, "build-icon"), () => placement.Choose(BuildTool.Road)));
-            actions.Add(_settlement = Build("build-settlement", "Settlement", Ui.Picture(theme.SettlementIcon, "build-icon"), () => placement.Choose(BuildTool.Settlement)));
-            actions.Add(_city = Build("build-city", "City", Ui.Picture(theme.CityIcon, "build-icon"), () => placement.Choose(BuildTool.City)));
-            actions.Add(_buyCard = Build("buy-card", "Card", CardFace.Back(theme, true, CardFace.Tiny), buyCard));
+            actions.Add(_road = Build("build-road", Ui.Picture(theme.RoadIcon, "build-icon"), () => placement.Choose(BuildTool.Road)));
+            actions.Add(_settlement = Build("build-settlement", Ui.Picture(theme.SettlementIcon, "build-icon"), () => placement.Choose(BuildTool.Settlement)));
+            actions.Add(_city = Build("build-city", Ui.Picture(theme.CityIcon, "build-icon"), () => placement.Choose(BuildTool.City)));
+            actions.Add(_buyCard = Build("buy-card", CardFace.Back(theme, true, CardFace.Tiny), buyCard));
             VisualElement turn = Ui.Box("turn-buttons");
-            turn.Add(_trade = Ui.Button("open-trade", "Trade", trade));
-            turn.Add(_roll = Ui.Button("roll-dice", "Roll dice", roll, true));
-            turn.Add(_end = Ui.Button("end-turn", "End turn", end, true));
+            turn.Add(_trade = Ui.Button("open-trade", "", trade));
+            turn.Add(_roll = Ui.Button("roll-dice", "", roll, true));
+            turn.Add(_end = Ui.Button("end-turn", "", end, true));
             actions.Add(turn);
+            Translate();
         }
 
         public HandFan Hand { get; }
 
-        private static Button Build(string name, string text, VisualElement picture, Action action)
+        public void Translate()
+        {
+            _road.Q<Label>(className: "build-name").text = Lang.Name("Road");
+            _settlement.Q<Label>(className: "build-name").text = Lang.Name("Settlement");
+            _city.Q<Label>(className: "build-name").text = Lang.Name("City");
+            _buyCard.Q<Label>(className: "build-name").text = Lang.T("Card", "Carta");
+            _trade.text = Lang.T("Trade", "Trocar");
+            _roll.text = Lang.T("Roll dice", "Lançar");
+            _end.text = Lang.T("End turn", "Fim do turno");
+        }
+
+        private static Button Build(string name, VisualElement picture, Action action)
         {
             Button button = Ui.Button(name, "", action);
             button.RemoveFromClassList("secondary");
             button.AddToClassList("build");
-            button.Add(Ui.Text(text, "build-name"));
+            button.Add(Ui.Text("", "build-name"));
             button.Add(picture);
             return button;
         }

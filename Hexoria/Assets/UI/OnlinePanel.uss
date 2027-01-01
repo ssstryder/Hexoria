@@ -1,3 +1,16 @@
+/* Match setup */
+.map-panel { width: 310px; }
+.map-panel .online-setup__button { font-size: 16px; padding: 0 7px; }
+.setup-heading { font-size: 24px; margin: 0 0 18px 0; padding: 0; color: var(--cream);
+    -unity-font-definition: url("project://database/Assets/Art/Fonts/YoungSerif-Regular.ttf"); }
+.solo .practice-count { display: none; }
+.setup-options { flex-direction: row; margin: 0 -3px 18px -3px; }
+.setup-options .step { flex-grow: 1; flex-basis: 0; margin: 0 3px; height: 42px; font-size: 17px; }
+.setup-options .chosen { background-color: var(--bronze); color: var(--ink); }
+.setup-options .step:focus, .map-panel .secondary:focus, .map-panel .primary:focus {
+    border-width: 2px; border-color: var(--cream); }
+.solo .player-names { border-top-width: 0; padding-top: 0; margin-bottom: 10px; }
+
 /* Where to play */
 .tabs { flex-direction: row; margin: -6px 0 16px 0; border-bottom-width: 1px; border-bottom-color: rgba(245, 236, 217, 0.12); }
 .tab {
@@ -19,6 +32,7 @@
     font-size: 25px; margin: 0 0 14px 0; padding: 0; color: var(--cream);
     -unity-font-definition: url("project://database/Assets/Art/Fonts/IBMPlexSerif-Bold.ttf");
 }
+.direct-invitation { font-size: 13px; white-space: normal; }
 .member { flex-direction: row; align-items: center; height: 38px; }
 .member-name { flex-grow: 1; flex-shrink: 1; margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; }
 .member-state { margin: 0 0 0 8px; padding: 0; font-size: 15px; color: var(--cream-dim); }

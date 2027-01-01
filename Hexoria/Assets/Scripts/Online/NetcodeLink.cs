@@ -41,6 +41,7 @@ namespace Hexoria.Online
 
         public bool StartServer(string listenAddress, ushort port)
         {
+            if (!OnlineSession.NativeNetworkingAvailable) return false;
             Create();
             _transport.SetConnectionData(true, listenAddress, port, listenAddress);
             return StartServer();
@@ -48,13 +49,13 @@ namespace Hexoria.Online
 
         public bool StartServer(RelayServerData relay)
         {
-            Create();
-            _transport.SetRelayServerData(relay);
+            CreateRelay(relay);
             return StartServer();
         }
 
         public bool StartClient(string address, ushort port)
         {
+            if (!OnlineSession.NativeNetworkingAvailable) return false;
             Create();
             _transport.SetConnectionData(true, address, port);
             return StartClient();
@@ -62,9 +63,18 @@ namespace Hexoria.Online
 
         public bool StartClient(RelayServerData relay)
         {
-            Create();
-            _transport.SetRelayServerData(relay);
+            CreateRelay(relay);
             return StartClient();
+        }
+
+        private void CreateRelay(RelayServerData relay)
+        {
+            // Both the Relay allocation and the driver must select WebSockets in the browser.
+            if (!OnlineSession.NativeNetworkingAvailable && (relay.IsWebSocket == 0 || relay.IsSecure == 0))
+                throw new InvalidOperationException("Web players require a secure WebSocket Relay connection.");
+            Create();
+            _transport.UseWebSockets = relay.IsWebSocket != 0;
+            _transport.SetRelayServerData(relay);
         }
 
         private void Create()
@@ -134,7 +144,7 @@ namespace Hexoria.Online
 
         public void Send(ulong to, byte[] message)
         {
-            if (!_network || !_network.IsListening) return;
+            if (!_network || !_network.IsListening || _network.CustomMessagingManager == null) return;
             if (_network.IsServer ? !_network.ConnectedClients.ContainsKey(to) : !_network.IsConnectedClient) return;
             using (var writer = new FastBufferWriter(message.Length, Allocator.Temp))
             {

@@ -8,6 +8,7 @@ import math
 
 from mathutils import Vector, noise
 
+import landscape
 import props
 from meshkit import TAU, Kit, rng_for
 
@@ -191,12 +192,18 @@ def forest(name, seed, broad):
     base(k, "earth")
     h = hills(seed, 0.07)
     surface(k, RIM_INNER, TILE_TOP, h, patchy(seed, "forest_ground2", "forest_ground", "forest_ground"))
-    taken = []
-    for x, y in scatter(rng, 34, 0.058, inner=0.45, outer=0.80, taken=taken):
+    # Pinhal litoral, with a timber pile beside the clearing.
+    x, y = (.35, -.45) if seed == 1 else (-.34, -.46)
+    k.add(props.log_pile(6, .22, .034), x, y, TILE_TOP + h(x,y) - .009, rot=.45)
+    taken = [(x,y,.15)]
+    for x, y in scatter(rng, 29, 0.058, inner=0.45, outer=0.80, taken=taken):
         z = TILE_TOP + h(x, y) - 0.005
         # Lower trees near the clearing keep the number readable from every side.
         size = 0.55 + 0.45 * smooth(0.44, 0.66, math.hypot(x, y))
         if rng.random() < broad:
+            tall = size * rng.uniform(.31, .40)
+            k.add(sway(landscape.umbrella_pine(rng, tall), tall, rng), x, y, z)
+        elif rng.random() < .12:
             tall = size * rng.uniform(0.27, 0.36)
             k.add(sway(props.broadleaf(rng, tall, rng.choice(("leaf", "leaf", "leaf_warm"))), tall, rng), x, y, z)
         else:
@@ -246,9 +253,24 @@ def farmland(name, seed, spin):
                 # One phase for the whole field: neighbouring boxes must not part.
                 k.add(stalks.rooted(0.5, hgt, 0.0), x, y, TILE_TOP, rot=row_dir)
     a = spin + TAU * 3 / plots + math.pi / plots
+    # Poppies at the edges of the cut wheat.
+    for offset in (-.46, .42):
+        for j in range(5):
+            r = .41 + j*.043
+            angle = a + offset + .023*math.sin(5*j)
+            x, y = math.cos(angle)*r, math.sin(angle)*r
+            k.cone(4,.007,.004,TILE_TOP,TILE_TOP+.048,"leaf",x=x,y=y)
+            k.cone(6,.009,.021,TILE_TOP+.045,TILE_TOP+.061,"crimson",x=x,y=y)
     # A windmill stands on the harvested plot and looks outward.
     mx, my = math.cos(a) * 0.575, math.sin(a) * 0.575
-    k.add(props.windmill(rng), mx, my, TILE_TOP, rot=a - math.pi / 2, scale=1.45)
+    mill = props.windmill(rng)
+    # Whitewash and an Alentejo blue stripe below the sails.
+    mill.cone(8,.072,.069,.001,.031,"ocean2")
+    mill.cone(8,.063,.062,.055,.064,"ocean2")
+    for side in (-1,1):
+        mill.box(.007,.027,.039,"ocean",x=side*.056,z=.091)
+        mill.box(.009,.015,.025,"wood_dark",x=side*.056,z=.097)
+    k.add(mill, mx, my, TILE_TOP, rot=a - math.pi / 2, scale=1.45)
     hub, up = (0.575 + props.MILL_HUB[0] * 1.45), props.MILL_HUB[1] * 1.45
     live(name, "MillSails", (math.cos(a) * hub, math.sin(a) * hub, TILE_TOP + up), turn=a - math.pi / 2, scale=1.45)
     for r, off in ((0.44, -0.30), (0.45, 0.28), (0.66, -0.26)):
@@ -268,7 +290,10 @@ def pasture(name, seed, flock):
     for i in range(3):
         b = a + i * 0.52
         x, y = math.cos(b) * 0.66, math.sin(b) * 0.66
-        k.add(props.fence(rng, 0.33), x, y, TILE_TOP + h(x, y) - 0.012, rot=b + math.pi / 2)
+        # Four independently angled groups of capstones.
+        angles = [rng.uniform(-.11, .11) for _ in range(4)]
+        turn = b + math.pi / 2
+        k.add(landscape.field_wall(x, y, turn, h, angles, rng_for(f"{name}-wall-{i}")), x, y, TILE_TOP, rot=turn)
         taken.append((x, y, 0.12))
     fences = [(x + s * -math.sin(b), y + s * math.cos(b), 0.03) for i in range(3) for b in (a + i * 0.52,)
               for x, y in ((math.cos(b) * 0.66, math.sin(b) * 0.66),) for s in (-0.16, -0.08, 0, 0.08, 0.16)]
@@ -328,11 +353,24 @@ def mountain(name, seed, layout):
         x, y = math.cos(angle) * dist, math.sin(angle) * dist
         peak(k, rng, x, y, r, height)
         taken.append((x, y, r * 0.9))
-    for x, y in scatter(rng, 7, 0.045, taken=taken):
+    # Granite waymarks (mariolas) and exposed ore on the Estrela trails.
+    for i, (x, y) in enumerate(scatter(rng, 7, .066, taken=taken)):
+        if i < 3:
+            z = TILE_TOP + h(x,y) - .016
+            for j in range(5):
+                r = .067 - j*.011
+                k.cone(6,r,r*.79,z,z+.044,"stone" if j%2 else "slate_dark",x=x,y=y,rot=j*.65)
+                z += .042
+            if i != 0:
+                continue
+            k.cone(5,.015,.015,z-.001,z+.059,"wood_dark",x=x,y=y)
+            k.box(.068,.015,.017,"wheat",x=x,y=y,z=z+.022)
+            k.box(.068,.015,.017,"crimson",x=x,y=y,z=z+.039)
+            continue
         tall = rng.uniform(0.15, 0.22)
         k.add(sway(props.pine(rng, tall, "pine"), tall, rng), x, y, TILE_TOP + h(x, y) - 0.005)
     for x, y in scatter(rng, 9, 0.03, taken=taken, inner=CLEARING):
-        k.add(props.rock(rng, rng.uniform(0.025, 0.05), rng.choice(("stone", "slate"))), x, y, TILE_TOP + h(x, y))
+        k.add(props.rock(rng, rng.uniform(0.025, 0.05), rng.choice(("ore", "slate_dark"))), x, y, TILE_TOP + h(x, y))
     # Clouds hang on the shoulders of the two highest peaks, and an eagle circles above everything.
     for angle, dist, r, height in sorted(layout, key=lambda peak_: -peak_[3])[:2]:
         live(name, "Cloud", (math.cos(angle) * (dist + 0.03), math.sin(angle) * (dist + 0.03), TILE_TOP + height * 0.74),
@@ -364,7 +402,9 @@ def quarry(name, seed, spin):
                     colors=[("clay", "clay3", "clay2", "clay")[s % 4]])
             z, width = top, width * 0.72
     a = spin + 4.45
-    for r, off, rot in ((0.50, 0.0, 0.3), (0.62, 0.24, 1.1), (0.60, -0.26, 0.0)):
+    k.add(landscape.pottery(), math.cos(a)*.56, math.sin(a)*.56, TILE_TOP+.007, rot=a+math.pi/2)
+    taken.append((math.cos(a)*.56, math.sin(a)*.56, .194))
+    for r, off, rot in ((.59, .43, 1.1), (.59, -.43, 0.0)):
         x, y = math.cos(a + off) * r, math.sin(a + off) * r
         k.add(props.brick_stack(rng, rng.choice((3, 4)), 3), x, y, TILE_TOP + 0.008, rot=rot, scale=1.2)
         taken.append((x, y, 0.07))
@@ -389,13 +429,19 @@ def desert(name, seed):
         return relief_mask(x, y) * 0.10 * smooth(0.0, 1.0, ridge)
     surface(k, RIM_INNER, TILE_TOP, dunes, patchy(seed, "dune", lo=0.45, hi=0.9), n=12)
     taken = []
-    for x, y in scatter(rng, 4, 0.16, taken=taken):
-        k.add(props.cactus(rng, rng.uniform(0.20, 0.30)), x, y, TILE_TOP + dunes(x, y) - 0.01, rot=rng.uniform(0, TAU))
-    # Weathered sandstone stack: the landmark of this tile.
-    x, y = -0.42, 0.40
-    for i, (r, z0, z1) in enumerate(((0.13, 0, 0.10), (0.10, 0.10, 0.15), (0.125, 0.15, 0.24), (0.085, 0.24, 0.30))):
-        k.cone(7, r, r * 0.92, TILE_TOP + z0 - 0.01, TILE_TOP + z1, ("clay2", "sandstone", "clay2", "sandstone")[i], x=x, y=y,
-               rot=i * 0.4, t0=0.2, t1=0.9, rng=rng, jitter=0.12, cap_bottom=True)
+    # Algarve dunes. Keep the four old obstacle centres for the rolling scrub.
+    for x, y in scatter(rng, 4, .16, taken=taken):
+        height = rng.uniform(.20,.30)
+        turn = rng.choice((-1, 1)) * rng.uniform(0, TAU)
+        beach = rng_for(f"beach-{x}")
+        for i in range(6):
+            a = turn + i * TAU / 6
+            u, v = x + .057*math.cos(a), y + .057*math.sin(a)
+            k.add(props.grass_tuft(beach, height*.37, "leaf_warm" if i%2 else "hay"),
+                  u,v,TILE_TOP+dunes(u,v)-.012,rot=a)
+    x, y = -.42, .40
+    k.add(landscape.coastal_arch(rng), x, y, TILE_TOP+.004, rot=.64)
+
     taken.append((x, y, 0.13))
     for x, y in scatter(rng, 7, 0.05, taken=taken):
         k.add(props.rock(rng, rng.uniform(0.025, 0.05), "sandstone"), x, y, TILE_TOP + dunes(x, y))
@@ -415,8 +461,8 @@ def _ring_of_peaks(turn, sizes):
 
 
 TILES = {
-    "HEX_Forest_01": lambda n: forest(n, 1, 0.12),
-    "HEX_Forest_02": lambda n: forest(n, 2, 0.45),
+    "HEX_Forest_01": lambda n: forest(n, 1, 0.35),
+    "HEX_Forest_02": lambda n: forest(n, 2, 0.60),
     "HEX_Farmland_01": lambda n: farmland(n, 3, 0.3),
     "HEX_Farmland_02": lambda n: farmland(n, 4, 1.4),
     "HEX_Pasture_01": lambda n: pasture(n, 5, 5),

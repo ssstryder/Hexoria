@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
 using UnityEngine;
 
 namespace Hexoria.Online
@@ -35,6 +36,73 @@ namespace Hexoria.Online
 
         private string SeatFile => Path.Combine(_folder, "seat.txt");
         private string MatchFile => Path.Combine(_folder, "match.bin");
+        private string PausedFile => Path.Combine(_folder, "paused.bin");
+        public bool HasPaused => File.Exists(PausedFile);
+        // A single atomic replacement commits both copies of the SAME turn. Never roll
+        // back to a different match or expose a previous room's seats after a failed write.
+        private const int PausedMagic = 0x31505848; // HXP1
+        private const int MaxSnapshot = 2 * 1024 * 1024; // RoomWire block plus room metadata
+        private const int HeaderSize = 8, DigestSize = 32;
+
+        public bool SavePaused(byte[] data)
+        {
+            if (data == null || data.Length == 0 || data.Length > MaxSnapshot) return false;
+            using var hash = SHA256.Create();
+            byte[] digest = hash.ComputeHash(data);
+            int size = HeaderSize + data.Length + DigestSize;
+            var bytes = new byte[size * 2];
+            BitConverter.GetBytes(PausedMagic).CopyTo(bytes, 0);
+            BitConverter.GetBytes(data.Length).CopyTo(bytes, 4);
+            data.CopyTo(bytes, HeaderSize);
+            digest.CopyTo(bytes, HeaderSize + data.Length);
+            Buffer.BlockCopy(bytes, 0, bytes, size, size);
+            return Write(PausedFile, bytes);
+        }
+
+        public byte[] ReadPaused(out bool recovered)
+        {
+            recovered = false;
+            byte[] bytes = Read(PausedFile, path =>
+            {
+                using var input = File.OpenRead(path);
+                if (input.Length < 4 || input.Length > 2 * (MaxSnapshot + HeaderSize + DigestSize)) return null;
+                using var reader = new BinaryReader(input);
+                return reader.ReadBytes((int)input.Length);
+            });
+            if (bytes == null || bytes.Length < 4) return null;
+            byte[] primary = ReadCopy(bytes, 0);
+            if (primary != null)
+            {
+                recovered = bytes.Length != 2 * (HeaderSize + primary.Length + DigestSize);
+                return primary;
+            }
+            byte[] second = ReadCopy(bytes, bytes.Length / 2);
+            if (second != null)
+            {
+                recovered = true;
+                return second;
+            }
+            // Before 0.4.10 paused.bin contained the raw version-2 migration snapshot.
+            return BitConverter.ToInt32(bytes, 0) == 2 ? bytes : null;
+        }
+
+        private static byte[] ReadCopy(byte[] bytes, int start)
+        {
+            if (bytes.Length - start < HeaderSize + DigestSize || BitConverter.ToInt32(bytes, start) != PausedMagic)
+                return null;
+            int length = BitConverter.ToInt32(bytes, start + 4);
+            int offset = start + HeaderSize;
+            if (length <= 0 || length > MaxSnapshot || length > bytes.Length - offset - DigestSize) return null;
+            using var hash = SHA256.Create();
+            byte[] digest = hash.ComputeHash(bytes, offset, length);
+            for (int i = 0; i < digest.Length; i++)
+                if (digest[i] != bytes[offset + length + i]) return null;
+            var data = new byte[length];
+            Buffer.BlockCopy(bytes, offset, data, 0, length);
+            return data;
+        }
+
+        public void ClearPaused() => Delete(PausedFile);
         private string NameFile => Path.Combine(_folder, "name.txt");
 
         public string PlayerName
@@ -90,7 +158,7 @@ namespace Hexoria.Online
         }
 
         /// <summary>Writes beside the old file and then swaps, so a crash never leaves half a match.</summary>
-        private void Write(string file, byte[] data)
+        private bool Write(string file, byte[] data)
         {
             try
             {
@@ -99,8 +167,13 @@ namespace Hexoria.Online
                 File.WriteAllBytes(fresh, data);
                 if (File.Exists(file)) File.Replace(fresh, file, null);
                 else File.Move(fresh, file);
+                return true;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Report<string>(e); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Report<string>(e);
+                return false;
+            }
         }
 
         private static void Delete(string file)
@@ -113,7 +186,7 @@ namespace Hexoria.Online
         /// <summary>Playing goes on without saving; only returning after a crash is lost.</summary>
         private static T Report<T>(Exception e) where T : class
         {
-            Debug.LogWarning("[Hexoria] Online data could not be stored: " + e.Message);
+            Debug.LogWarning("[Hexoria] Online data could not be stored: " + e.GetType().Name);
             return null;
         }
     }

@@ -278,9 +278,15 @@ def boat():
     def ring(w, z, bow, stern):
         return [(-w * 0.75, stern, z), (w * 0.75, stern, z), (w, -0.02, z), (w * 0.72, bow * 0.62, z), (0, bow, z),
                 (-w * 0.72, bow * 0.62, z), (-w, -0.02, z)]
-    k.rings([ring(0.028, 0, 0.085, -0.075), ring(0.047, 0.042, 0.13, -0.092)], "wood", [0.1, 0.8], cap_top=False)
-    k.rings([ring(0.047, 0.042, 0.13, -0.092), ring(0.051, 0.052, 0.137, -0.096)], "wood_dark", [0.6, 0.9], cap_top=False)
-    k.face(ring(0.043, 0.034, 0.12, -0.088), "wood_light", 0.6)
+    # Painted fishing hull, sheer rising at the prow and a gold strake.
+    def sheer(z):
+        return [(x, y, z + max(0, y-.05)*.34 + max(0, -y-.05)*.18)
+                for x, y, _ in ring(.051, z, .137, -.096)]
+    k.rings([ring(.028, 0, .085, -.075), sheer(.035), sheer(.043), sheer(.055)],
+            "ocean", [.15, .95, .95, .8], colors=["ocean", "wheat", "crimson"], cap_top=False)
+    for y in (-.055, .061):
+        k.box(.082, .016, .006, "wood", y=y, z=.042)
+    k.face(ring(.042, .036, .107, -.086), "wood_light", .6)
     k.cone(5, 0.006, 0.004, 0.03, 0.27, "wood_dark", y=0.02)
     # The sail billows to +X; both sides are modelled so it needs no two-sided material.
     top, a, b, belly = (0, 0.018, 0.255), (0, 0.022, 0.085), (0.012, -0.095, 0.09), (0.034, -0.03, 0.14)

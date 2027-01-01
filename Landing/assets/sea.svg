@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="128" viewBox="0 0 224 128">
+  <defs>
+    <pattern id="water" width="112" height="64" patternUnits="userSpaceOnUse">
+      <path fill="#fff" opacity=".12" d="M0 0h36L18 16H0ZM54 16h26l14 16H68ZM6 48h32L24 64H0V54ZM88 48h24v16H74Z"/>
+      <path fill="#000" opacity=".14" d="M36 0h32l14 16H50ZM0 16h24l14 16H0Zm68 16h28L80 48H54Zm24-16h20v16H78ZM32 48h36l14 16H46Z"/>
+      <path fill="#fff" opacity=".09" d="M16 32h30L32 48H2Zm72 0h24v16h-9Z"/>
+    </pattern>
+  </defs>
+  <path fill="url(#water)" d="M0 0h224v128H0z"/>
+  <path fill="#fff" opacity=".1" d="M0 80h64L20 128H0Zm80-80h78l-62 64H16Zm114 34h30v63h-86z"/>
+  <path fill="#002139" opacity=".18" d="M100 78h90l-42 50H58ZM188 0h36v22l-58 58h-46Z"/>
+</svg>

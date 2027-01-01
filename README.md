@@ -3,8 +3,8 @@
 A 3D multiplayer strategy board game for 2 to 6 players: settle a hexagonal island, gather resources, trade and expand.
 
 **Status: Phase 4 (menus, sound and effects).** Two to six people can play a whole match with their phones
-around one screen (**Local**), or each at their own computer over a local network (**Multiplayer**). Rooms over the
-internet are written but have never been run: they need a Unity Cloud project. There are no computer opponents yet. See [Docs/STATUS.md](Docs/STATUS.md) for exactly what works.
+around one screen (**Local**), or each at their own computer with a direct connection or Unity Relay (**Multiplayer**).
+There are no computer opponents yet. See [Docs/STATUS.md](Docs/STATUS.md) for exactly what works.
 
 ![A six-player match](Docs/images/match_6p.jpg)
 
@@ -28,22 +28,87 @@ each resource, and you press a card to trade it. The line above it always says w
 | F / R | Focus the selected tile / show the whole board |
 | Esc | Menu with settings and the rules; goes back one step |
 
+## Language
+
+Hexoria starts in English. Choose **Settings → Language → Português (PT)** for European Portuguese.
+To return to English, choose **Definições → Idioma → English**. You can also change this in the pause menu.
+Each phone has its own language button. Choose **Português (Portugal)** before joining or tap **PT** during play.
+The browser remembers the choice for that table address.
+
 ## Local, with phones
 
 Choose **Local, with phones** in the main menu. The computer shows the island and a QR code. Every player opens it with the camera of
 their phone, types a name and plays from there; only they see their hand. Nothing is installed. Phones and computer must be on the same
 Wi-Fi network, and not a guest network, because those keep devices apart. A phone that sleeps or loses the network returns to its seat.
 
+The computer automatically saves one local match. To continue, choose **Local, with phones** and then **Resume local match**.
+Scan the new QR code and enter the name shown for your seat. Players can return in any order. Keep the code within your group,
+as anyone with it can claim an open seat by name. Starting another match asks before replacing the save. Victory clears it.
+
 ## Multiplayer
 
 Choose **Multiplayer** in the main menu.
 
-- **Same network:** one player presses **Open room** and tells the others the address shown. They type it and press **Join**. macOS
+- **Direct invitation** — Choose **Host direct game** and **Create automatically**.
+  The game asks a compatible UPnP router for its public IPv4 address and a temporary UDP mapping.
+  For manual setup enter a reachable IPv4 address (default UDP 7777) or leave it blank for LAN,
+  then choose **Create manually or on LAN**. Select **Copy code**. Friends paste the exact case-sensitive
+  `HX-` invitation into **Room code** and select **Join with code**. A new room generates a new code.
+  Share it privately. It contains the host address and a random room key. Direct traffic is unencrypted.
+  Direct mode needs no directory or Relay service. It cannot bypass CGNAT and has no automatic host migration.
+  The game leaves firewall settings alone. It asks for a five-minute lease, renews it while hosting
+  and requests removal when leaving. A confirmed mapping does not guarantee internet reachability.
+  If the host is unreachable, use a Relay room instead.
+- **Same network:** one player presses **Open LAN room** and tells the others the address shown. They type it and press **Join**. macOS
   asks once whether the game may use the local network; allow it. The host's firewall must let the game accept connections.
-- **Internet:** link the project to Unity Cloud (Edit > Project Settings > Services) and turn on Authentication, Lobby, Relay and
-  Matchmaker. Joining by code and quick match then appear in the same tab. Until then the game does not offer them.
-- A player whose connection drops returns to the same seat. If the host's computer stops, the host presses **Resume the match I
-  hosted**. This works for rooms on the local network only.
+- **Private VPN:** use the host's VPN IPv4 address in **Address of the room**. Keep the port shown by the host
+  (default UDP 7777). Everyone presses **I am ready**, then the host presses **Start match**.
+- **Relay:** everyone needs the same build linked to the Hexoria Unity Cloud project. Choose **Create online room (Relay)**, then **Copy code**.
+  Friends enter the room code under **Multiplayer** and press **Join with code**.
+  Use the same build on all computers. Use the in-game leave button to transfer hosting.
+  Stay in the match during reconnection. An abrupt host disconnect took over two minutes to recover in testing.
+- **Quick match** — Search for an unlocked public Relay room with an open seat, the same game version and matching rules.
+  If none is found in about eight seconds, the game creates a public room. Wait for others to join, then ready up.
+  For a group of friends who want a private room, use **Create online room (Relay)** instead.
+- **LAN recovery** — If the host's computer stops, the original host presses **Resume the match I hosted**.
+
+### Save an online match and play later
+
+1. The current host opens the leave dialog and chooses **Save and close for everyone**.
+   Wait for the confirmation before closing the game. This replaces the one online save on the host's PC.
+2. On the same PC and profile, choose **Multiplayer → Resume saved match**.
+   Select a private Relay room or a direct connection. Everyone should use the same game version.
+3. Use **Copy invite** beside each guest's name and send that code privately to that player.
+   Each invitation grants access to one seat and its hand. Direct invitations also include the host address.
+4. Guests paste their own code into **Room code** and select **Join with code**.
+   If a guest leaves the waiting room, copy a fresh invitation for them.
+5. Once everyone is connected the host selects **Continue match**. The turn clock stays paused until then.
+
+Closing the program without saving does not create this checkpoint. The host can save again to update it.
+
+### Windows
+
+Use **Hexoria > Build Windows** in Unity. Distribute the contents of `Build/Windows` together,
+excluding the backup folder ending in `DontShipItWithYourGame`. Extract the ZIP before opening `Hexoria.exe`.
+
+To package the Windows build, set `GameVersion` in `Tools/Hexoria.iss` to the game's version and compile it
+with Inno Setup 7 (`ISCC.exe Tools/Hexoria.iss`). Share `Build/Hexoria-Setup.exe` on its own.
+
+For a local network test, use **Hexoria > Build Windows (Development)** and run
+`./Tools/online.ps1 -Players 2` in PowerShell. It runs separate processes on the same PC and compares
+their final results and seats. Add `-Relay` to use the live Unity service with distinct anonymous profiles and
+a private room code. Logs and the temporary invitation are under `Build/Reports/online-*`.
+Use `./Tools/online.ps1 -Players 3 -Quick` to test an empty matchmaking pool followed by two joins
+without invitation codes. Each run uses a distinct pool so the test clients only search for one another.
+Use `./Tools/online.ps1 -Players 3 -Direct` to test direct invitations on loopback, including
+rejection of a truncated code and a bare address before a successful join.
+
+Run `./Tools/online.ps1 -Migration leave` or `./Tools/online.ps1 -Migration drop` to test three players
+over Relay. On a guest's turn from turn five onwards, the host requests a normal exit or the script terminates the host process.
+The two remaining players must retain their seats, hands and state version, agree on a single new host
+and finish with matching results.
+Use `./Tools/online.ps1 -Migration guest` to interrupt one guest's Relay connection while keeping the
+original host. The script checks all three seats and reports recovery time and lobby event errors.
 
 ## Rules in short
 

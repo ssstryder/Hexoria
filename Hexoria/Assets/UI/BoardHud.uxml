@@ -15,10 +15,10 @@
                 </ui:VisualElement>
                 <ui:Label name="tile-description" class="body" />
                 <ui:VisualElement name="tile-facts" class="facts">
-                    <ui:VisualElement class="fact"><ui:Label text="Produces" class="key" /><ui:Label name="tile-resource" class="value" /></ui:VisualElement>
-                    <ui:VisualElement class="fact"><ui:Label text="On a roll of" class="key" /><ui:Label name="tile-number" class="value" /></ui:VisualElement>
-                    <ui:VisualElement class="fact"><ui:Label text="Chance per roll" class="key" /><ui:Label name="tile-odds" class="value" /></ui:VisualElement>
-                    <ui:VisualElement name="tile-harbor-row" class="fact"><ui:Label text="Harbour access" class="key" /><ui:Label name="tile-harbors" class="value" /></ui:VisualElement>
+                    <ui:VisualElement class="fact"><ui:Label name="key-produces" text="Produces" class="key" /><ui:Label name="tile-resource" class="value" /></ui:VisualElement>
+                    <ui:VisualElement class="fact"><ui:Label name="key-roll" text="On a roll of" class="key" /><ui:Label name="tile-number" class="value" /></ui:VisualElement>
+                    <ui:VisualElement class="fact"><ui:Label name="key-odds" text="Chance per roll" class="key" /><ui:Label name="tile-odds" class="value" /></ui:VisualElement>
+                    <ui:VisualElement name="tile-harbor-row" class="fact"><ui:Label name="key-harbours" text="Harbour access" class="key" /><ui:Label name="tile-harbors" class="value" /></ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
@@ -28,10 +28,15 @@
                     <ui:Button name="tab-phones" text="Local" class="tab" />
                     <ui:Button name="tab-online" text="Multiplayer" class="tab" />
                 </ui:VisualElement>
-                <!-- All hands on this screen. No button leads here: tests and recordings use it. -->
+                <!-- Offline solo and shared-screen test setup. -->
                 <ui:VisualElement name="practice-setup">
-                    <ui:VisualElement class="row">
-                        <ui:Label text="Players" class="key" />
+                    <ui:Label name="solo-title" class="solo-only setup-heading" />
+                    <ui:Label name="solo-info" class="solo-only online-label" />
+                    <ui:VisualElement name="solo-count" class="solo-only setup-options" />
+                    <ui:Label name="solo-level" class="solo-only online-label" />
+                    <ui:VisualElement name="difficulty" class="solo-only setup-options" />
+                    <ui:VisualElement class="row practice-count">
+                        <ui:Label name="key-players" text="Players" class="key" />
                         <ui:VisualElement class="stepper">
                             <ui:Button name="fewer-players" text="−" class="step" tooltip="Smaller board" />
                             <ui:Label name="player-count" class="count" />
@@ -39,11 +44,12 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="row">
-                        <ui:Label text="Map seed" class="key" />
+                        <ui:Label name="key-seed" text="Map seed" class="key" />
                         <ui:TextField name="seed" max-length="10" class="seed" />
                     </ui:VisualElement>
                     <ui:Label name="map-note" class="note" />
                     <ui:Button name="new-map" text="New map" class="secondary" />
+                    <ui:Label name="solo-name" class="solo-only online-label" />
                     <ui:VisualElement name="player-names" class="player-names" />
                     <ui:Toggle name="hide-hands" text="Hide hands between players" value="true" class="partner" />
                     <ui:Button name="start-match" text="Start match" class="primary" />
@@ -61,7 +67,7 @@
         </ui:VisualElement>
 
         <ui:VisualElement class="footer" picking-mode="Ignore">
-            <ui:Label class="hints" picking-mode="Ignore" text="Drag to move   ·   Right-drag or Q / E to turn   ·   Scroll to zoom   ·   F to focus   ·   R to reset" />
+            <ui:Label name="controls-hint" class="hints" picking-mode="Ignore" text="Drag to move   ·   Right-drag or Q / E to turn   ·   Scroll to zoom   ·   F to focus   ·   R to reset" />
         </ui:VisualElement>
 
         <ui:VisualElement name="match-bottom" class="match-bottom" picking-mode="Ignore">

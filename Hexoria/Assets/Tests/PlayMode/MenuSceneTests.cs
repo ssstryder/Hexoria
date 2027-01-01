@@ -115,15 +115,104 @@ namespace Hexoria.Tests
         }
 
         [UnityTest]
-        public IEnumerator ThereAreTwoWaysToPlay_LocalAndMultiplayer()
+        public IEnumerator SoloHasItsOwnSetupAndMultiplayerStillHasTwoTabs()
         {
             string[] Names(string of) => _hud.Q(of).Query<Button>().ToList().Select(b => b.name).ToArray();
-            Assert.That(Names("menu-page").Take(3), Is.EqualTo(new[] { "menu-phones", "menu-online", "menu-help" }));
+            Assert.That(Names("menu-page").Take(4), Is.EqualTo(new[] { "menu-solo", "menu-phones", "menu-online", "menu-help" }));
             Press("menu-online");
             yield return null;
             yield return null;
             Assert.That(_hud.Query<Button>(className: "tab").ToList().Select(b => b.text), Is.EqualTo(new[] { "Local", "Multiplayer" }));
             Assert.That(Shown("practice-setup"), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator MultiplayerSeparatesHostingAndJoiningAndKeepsTheName()
+        {
+            Press("menu-online");
+            yield return null;
+            _hud.Q<TextField>("online-name").value = "Ana";
+            Press("choose-create");
+            Assert.That(_hud.Q("room-code"), Is.Null);
+            Assert.That(_hud.Q("open-internet-room") != null, Is.EqualTo(OnlineSession.InternetAvailable));
+            Press("direct-host");
+            Assert.That(_hud.Q("auto-direct"), Is.Not.Null);
+            yield return Escape();
+            Assert.That(_hud.Q("direct-host"), Is.Not.Null);
+            Press("setup-back");
+            Assert.That(_hud.Q<TextField>("online-name").value, Is.EqualTo("Ana"));
+            Press("choose-join");
+            Assert.That(_hud.Q("direct-ip"), Is.Null);
+            Assert.That(_hud.Q<Button>("join-code").enabledSelf, Is.False);
+            _hud.Q<TextField>("room-code").value = "ABC123";
+            Assert.That(_hud.Q<Button>("join-code").enabledSelf);
+            Press("setup-back");
+            Press("choose-join");
+            Assert.That(_hud.Q<TextField>("room-code").value, Is.EqualTo("ABC123"));
+        }
+
+        [UnityTest]
+        public IEnumerator SoloSetupAndPauseKeepTheHumanInControl()
+        {
+            Press("menu-solo");
+            yield return null;
+            Assert.That(Shown("difficulty"));
+            Assert.That(Shown("hide-hands"), Is.False);
+            Assert.That(Shown("player-name-1"), Is.False);
+            Assert.That(Shown("player-name-0"));
+            Press("difficulty-Hard");
+            Assert.That(_hud.Q("difficulty-Hard").ClassListContains("chosen"));
+            Press("opponents-5");
+            Assert.That(_hud.Q("opponents-5").ClassListContains("chosen"));
+            yield return null;
+            Press("start-match");
+            Assert.That(_match.IsSolo && !_match.IsOnline);
+            Assert.That(_match.State.Players.Count, Is.EqualTo(6));
+            Assert.That(_match.State.Players[5].Name, Is.EqualTo("CPU 5"));
+            var human = new ScriptedPlayer(3);
+            while (_match.State.SeatToAct == 0) _match.Submit(human.Next(_match.State));
+            int version = _match.State.Version;
+            int actor = _match.State.SeatToAct;
+            _match.Submit(new EndTurn(actor));
+            Press("open-pause");
+            yield return null;
+            yield return null;
+            Assert.That(_match.State.Version, Is.EqualTo(version));
+            Press("menu-continue");
+            for (int i = 0; i < 50 && _match.State.SeatToAct != 0; i++) yield return null;
+            Assert.That(_match.State.SeatToAct, Is.Zero);
+            Assert.That(_match.State.Version, Is.GreaterThan(version));
+            _match.Leave();
+            Assert.That(_match.IsSolo, Is.False);
+            Press("open-menu");
+            Press("menu-online");
+            yield return null;
+            Assert.That(Shown("tab-phones"));
+            Assert.That(Shown("difficulty"), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator SoloPlaysToVictoryWithPrivateHands()
+        {
+            Press("menu-solo");
+            yield return null;
+            _match.BeginSolo(new[] { "Ana", "CPU 1", "CPU 2", "CPU 3" }, BotDifficulty.Normal, new SeededRandomSource(41));
+            var human = new ScriptedPlayer(7);
+            _match.Refused += reason => Assert.Fail(reason.ToString());
+            for (int frame = 0; frame < 3000 && _match.State.Phase != MatchPhase.Finished; frame++)
+            {
+                MatchState state = _match.State;
+                Assert.That(state.Viewer, Is.Zero);
+                Assert.That(state.Players.Skip(1).SelectMany(p => p.Cards).All(c => c == MatchView.UnknownCard));
+                if (state.OfferFor(0) != null) Press("decline-offer");
+                else if (state.SeatToAct == 0) _match.Submit(human.Next(state));
+                yield return null;
+            }
+            Assert.That(_match.State.Phase, Is.EqualTo(MatchPhase.Finished));
+            Press("leave-finished");
+            Assert.That(_match.IsRunning, Is.False);
+            Press("start-match");
+            Assert.That(_match.IsSolo);
         }
 
         [UnityTest]
@@ -224,6 +313,7 @@ namespace Hexoria.Tests
             online.Store = new OnlineStore(folder);
             Press("menu-online");
             yield return null;
+            Press("choose-lan");
             Press("open-room");
             for (float t = 0f; online.Status != OnlineStatus.InRoom && t < 10f; t += Time.unscaledDeltaTime) yield return null;
             Assert.That(online.Status, Is.EqualTo(OnlineStatus.InRoom));
@@ -248,6 +338,45 @@ namespace Hexoria.Tests
             before = _rig.Yaw;
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.That(Mathf.Abs(Mathf.DeltaAngle(_rig.Yaw, before)), Is.LessThan(0.02f));
+        }
+
+        [UnityTest]
+        public IEnumerator LanguageAppliesImmediatelyAndSurvivesReload()
+        {
+            Assert.That(_settings.Values.Language, Is.EqualTo(GameLanguage.English));
+            Press("menu-settings");
+            Press("language-1");
+            yield return null;
+            Assert.That(_hud.Q<Label>("menu-title").text, Is.EqualTo("Definições"));
+            Assert.That(_hud.Q<Button>("tab-online").text, Is.EqualTo("Multijogador"));
+            Assert.That(_hud.Q<Button>("menu-back").text, Is.EqualTo("Concluído"));
+            _settings.Save();
+            _settings.UseFile(TestScene.SettingsFile + ".other");
+            Assert.That(Lang.Pt, Is.False);
+            _settings.UseFile(TestScene.SettingsFile);
+            Assert.That(Lang.Pt);
+            Press("menu-back");
+            Assert.That(_hud.Q<Button>("menu-help").text, Is.EqualTo("Como jogar"));
+            Press("menu-settings");
+            Press("settings-reset");
+            Assert.That(_hud.Q<Label>("menu-title").text, Is.EqualTo("Settings"));
+            Assert.That(Lang.Pt, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator SwitchingLanguageDuringPlayKeepsTheSameMatch()
+        {
+            yield return StartMatch();
+            byte[] before = MatchSnapshot.Write(_match.State);
+            Press("open-pause");
+            Press("menu-settings");
+            Press("language-1");
+            Press("menu-back");
+            Press("menu-continue");
+            yield return null;
+            Assert.That(_hud.Q<Label>("prompt").text, Does.Contain("povoação"));
+            Assert.That(MatchSnapshot.Write(_match.State), Is.EqualTo(before));
+            _settings.Reset();
         }
 
         [UnityTest]
@@ -278,7 +407,13 @@ namespace Hexoria.Tests
             Assert.That(_settings.Values.Quality, Is.EqualTo(PictureQuality.High));
             Assert.That(_settings.Values.CameraSpeed, Is.EqualTo(GameSettings.SlowestCamera));
             Assert.That(_settings.Values.FrameLimit, Is.EqualTo(0));
+            Assert.That(_settings.Values.Language, Is.EqualTo(GameLanguage.English));
+            _settings.Change(s => s.Language = (GameLanguage)99);
+            Assert.That(_settings.Values.Language, Is.EqualTo(GameLanguage.English));
 
+            // Flush the language change before simulating external corruption.
+            // Otherwise UseFile saves over the broken file before it gets read.
+            _settings.Save();
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("settings could not be read"));
             File.WriteAllText(TestScene.SettingsFile, "not a settings file");
             _settings.UseFile(TestScene.SettingsFile);

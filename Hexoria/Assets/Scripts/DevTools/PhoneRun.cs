@@ -39,6 +39,7 @@ namespace Hexoria.DevTools
             CaptureScene.UsualSettings();
             int players = int.Parse(Argument("-hexoriaPlayers") ?? "3");
             var phones = FindAnyObjectByType<PhoneTable>();
+            phones.UseTestFolder(Path.Combine(_folder, Guid.NewGuid().ToString("N")));
             var match = FindAnyObjectByType<MatchSession>();
             VisualElement hud = FindAnyObjectByType<UIDocument>().rootVisualElement;
             FindAnyObjectByType<BoardAssembly>().Instant = true;

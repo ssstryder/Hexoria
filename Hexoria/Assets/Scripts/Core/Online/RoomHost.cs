@@ -27,6 +27,7 @@ namespace Hexoria.Core.Online
         public static readonly int[] TurnLimits = { 0, 60, 90, 120, 180, 300 };
 
         private const int SaveFormat = 1;
+        private const int MigrationFormat = 2;
         private const int MostStrangers = 16;
         private const double MessagesPerSecond = 15, MessageBurst = 40;
 
@@ -60,18 +61,26 @@ namespace Hexoria.Core.Online
         private int _turnSeconds;
 
         /// <param name="randomSource">Creates the source for one match. It must be unpredictable: it rolls the dice.</param>
-        public RoomHost(IRoomContent content, IRoomLink link, uint seed, Func<IRandomSource> randomSource)
+        private readonly string _invite;
+        private bool _restoring;
+
+        public RoomHost(IRoomContent content, IRoomLink link, uint seed, Func<IRandomSource> randomSource, string invite = "")
         {
             _content = content;
             _link = link;
             _seed = seed;
             _randomSource = randomSource;
+            _invite = invite;
         }
 
         /// <summary>A saved room, so a match can go on after the host's computer stopped. Null when there is nothing to save.</summary>
         public event Action<byte[]> SaveChanged;
 
         public bool InMatch => _engine != null;
+        public int MatchVersion => _engine?.State.Version ?? -1;
+        public IEnumerable<ulong> ConnectedMembers => _members.Where(m => m.Connection.HasValue).Select(m => m.Connection.Value);
+        public static bool CarriesState(byte[] packet) => packet.Length > 0 &&
+            (packet[0] == (byte)ServerMessage.MatchStarted || packet[0] == (byte)ServerMessage.Update);
         public int MemberCount => _members.Count;
 
         /// <summary>For tests and tools. It holds every secret of the match.</summary>
@@ -129,6 +138,12 @@ namespace Hexoria.Core.Online
             member.Connection = null;
             member.AbsentFor = 0;
             member.HasLeft = left;
+            if (_restoring)
+            {
+                member.Token = NewToken();
+                SendRoom();
+                return;
+            }
             if (InMatch)
             {
                 SendPresence();
@@ -140,11 +155,11 @@ namespace Hexoria.Core.Online
         }
 
         /// <summary>Tells every guest that the room is gone. A running match stays in the last save.</summary>
-        public void Close()
+        public void Close(RejectReason reason = RejectReason.RoomClosed)
         {
             foreach (ulong connection in _guests.Keys)
             {
-                _link.Send(connection, RoomWire.Pack(ServerMessage.Rejected, w => w.Write((byte)RejectReason.RoomClosed)));
+                _link.Send(connection, RoomWire.Pack(ServerMessage.Rejected, w => w.Write((byte)reason)));
                 _link.Close(connection);
             }
             _guests.Clear();
@@ -166,8 +181,10 @@ namespace Hexoria.Core.Online
                 RequireEnd(r);
                 if (member != null) throw new InvalidDataException("Already introduced.");
                 if (protocol != RoomWire.Protocol || fingerprint != _content.Fingerprint) Reject(connection, RejectReason.OtherVersion);
-                else if (token.Length > 0) Return(connection, guest, token);
-                else Join(connection, guest, name);
+                else if (SameToken(token, _invite)) Join(connection, guest, name);
+                else if (token.Length == 0 || token.StartsWith("HX-", StringComparison.Ordinal))
+                    Reject(connection, RejectReason.InvalidInvite);
+                else Return(connection, guest, token);
                 return;
             }
             if (member == null) throw new InvalidDataException("Not introduced yet.");
@@ -203,12 +220,17 @@ namespace Hexoria.Core.Online
                     break;
                 case ClientMessage.Start:
                     RequireEnd(r);
-                    if (owner && !InMatch && Info().CanStart) StartMatch();
+                    if (owner && _restoring && _members.All(m => m.Connection.HasValue))
+                    {
+                        _restoring = false;
+                        foreach (var m in _members) SendMatch(m);
+                    }
+                    else if (owner && !InMatch && Info().CanStart) StartMatch();
                     break;
                 case ClientMessage.Command:
                     MatchCommand command = MatchWire.ReadCommand(r, _members.IndexOf(member));
                     RequireEnd(r);
-                    if (InMatch) Execute(command, member);
+                    if (InMatch && !_restoring) Execute(command, member);
                     break;
                 case ClientMessage.BackToRoom:
                     RequireEnd(r);
@@ -258,8 +280,9 @@ namespace Hexoria.Core.Online
                 member.Connection = null;
                 Reject(old, RejectReason.SeatTakenOver);
             }
+            if (_restoring) member.Token = NewToken(); // consume the invitation before welcoming the guest
             Attach(connection, guest, member);
-            if (InMatch)
+            if (InMatch && !_restoring)
             {
                 _link.Send(connection, RoomWire.Pack(ServerMessage.Room, w => RoomWire.Write(w, Info())));
                 SendMatch(member);
@@ -379,8 +402,8 @@ namespace Hexoria.Core.Online
 
         private RoomInfo Info()
         {
-            var info = new RoomInfo { Owner = _owner, Seed = _seed, TurnSeconds = _turnSeconds, InMatch = InMatch };
-            foreach (Member m in _members) info.Members.Add(new RoomMember { Id = m.Id, Name = m.Name, Ready = m.Ready });
+            var info = new RoomInfo { Owner = _owner, Seed = _seed, TurnSeconds = _turnSeconds, InMatch = InMatch && !_restoring };
+            foreach (Member m in _members) info.Members.Add(new RoomMember { Id = m.Id, Name = m.Name, Ready = _restoring ? m.Connection.HasValue : m.Ready });
             return info;
         }
 
@@ -418,6 +441,7 @@ namespace Hexoria.Core.Online
                 g.Value.Allowance = Math.Min(MessageBurst, g.Value.Allowance + seconds * MessagesPerSecond);
                 if (g.Value.Member == null && (g.Value.Waited += seconds) > HelloSeconds) Drop(g.Key);
             }
+            if (_restoring) return;
             foreach (Member m in _members) if (!m.Connection.HasValue) m.AbsentFor += seconds;
             // With nobody watching, the match waits for the first player to return.
             if (!InMatch || !_members.Exists(m => m.Connection.HasValue)) return;
@@ -441,12 +465,44 @@ namespace Hexoria.Core.Online
 
         private void Save() => SaveChanged?.Invoke(_engine.State.Phase == MatchPhase.Finished ? null : Pack());
 
-        private byte[] Pack()
+        /// <summary>Only the elected Relay host receives the full save. It keeps its original seat.</summary>
+        public static RoomHost Migrate(byte[] save, IRoomContent content, IRoomLink link,
+            Func<IRandomSource> randomSource, string token)
+        {
+            RoomHost host = Restore(save, content, link, randomSource, out _, true);
+            Member next = host._members.Find(m => SameToken(m.Token, token));
+            if (next == null || next.Id == host._owner)
+                throw new InvalidDataException("The selected host does not have a guest seat in this match.");
+            foreach (Member member in host._members)
+            {
+                member.HasLeft |= member.Id == host._owner;
+                member.Patience = AbsentSeconds;
+            }
+            host._owner = next.Id;
+            return host;
+        }
+
+        public byte[] MigrationSave() => InMatch && _engine.State.Phase != MatchPhase.Finished ? Pack(true) : null;
+
+        public static RoomHost Reopen(byte[] save, IRoomContent content, IRoomLink link,
+            Func<IRandomSource> randomSource, out string token)
+        {
+            var host = Restore(save, content, link, randomSource, out _, true);
+            host._restoring = true;
+            foreach (var member in host._members) member.Token = NewToken();
+            token = host._members.Find(m => m.Id == host._owner).Token;
+            return host;
+        }
+
+        public string SeatInvitation(int id) => _restoring
+            ? _members.Find(m => m.Id == id && m.Id != _owner && !m.Connection.HasValue)?.Token : null;
+
+        private byte[] Pack(bool migrating = false)
         {
             using (var stream = new MemoryStream())
             using (var w = new BinaryWriter(stream))
             {
-                w.Write(SaveFormat);
+                w.Write(migrating ? MigrationFormat : SaveFormat);
                 w.Write(_content.Fingerprint);
                 w.Write(_seed);
                 w.Write(_turnSeconds);
@@ -459,6 +515,12 @@ namespace Hexoria.Core.Online
                     w.Write(m.Token);
                 }
                 RoomWire.WriteBlock(w, MatchSnapshot.Write(_engine.State));
+                if (migrating)
+                    for (int i = 0; i < _members.Count; i++)
+                    {
+                        w.Write(_members[i].HasLeft);
+                        w.Write(_clock.Elapsed(i));
+                    }
                 w.Flush();
                 return stream.ToArray();
             }
@@ -469,13 +531,16 @@ namespace Hexoria.Core.Online
         /// player do the same. Throws <see cref="InvalidDataException"/> for a file that is damaged or from another version.
         /// </summary>
         public static RoomHost Restore(byte[] save, IRoomContent content, IRoomLink link, Func<IRandomSource> randomSource, out string ownerToken)
+            => Restore(save, content, link, randomSource, out ownerToken, false);
+
+        private static RoomHost Restore(byte[] save, IRoomContent content, IRoomLink link, Func<IRandomSource> randomSource, out string ownerToken, bool migrating)
         {
             try
             {
                 using (var stream = new MemoryStream(save, false))
                 using (var r = new BinaryReader(stream))
                 {
-                    if (r.ReadInt32() != SaveFormat || r.ReadUInt64() != content.Fingerprint)
+                    if (r.ReadInt32() != (migrating ? MigrationFormat : SaveFormat) || r.ReadUInt64() != content.Fingerprint)
                         throw new InvalidDataException("This match was saved by another version.");
                     var host = new RoomHost(content, link, r.ReadUInt32(), randomSource) { _turnSeconds = r.ReadInt32(), _owner = r.ReadInt32() };
                     int members = r.ReadInt32();
@@ -490,6 +555,12 @@ namespace Hexoria.Core.Online
                     host._random = randomSource();
                     host._engine = new MatchEngine(state, host._random);
                     host._clock = new TurnClock(members, host._turnSeconds);
+                    if (migrating)
+                        for (int i = 0; i < members; i++)
+                        {
+                            host._members[i].HasLeft = r.ReadBoolean();
+                            host._clock.RestoreElapsed(state, i, r.ReadDouble());
+                        }
                     ownerToken = owner.Token;
                     return host;
                 }

@@ -31,29 +31,30 @@ namespace Hexoria.UI.Match
             _give = new CardPick[kinds];
             _take = new CardPick[kinds];
 
-            panel.Add(Ui.Text(counterTo == null ? "Trade" : $"Counteroffer to {state.Players[counterTo.From].Name}", "title"));
+            panel.Add(Ui.Text(counterTo == null ? Lang.T("Trade", "Trocar")
+                : Lang.T("Counteroffer to ", "Contraproposta para ") + state.Players[counterTo.From].Name, "title"));
             _catalog = catalog;
             VisualElement giveRow = Ui.Box("card-row"), takeRow = Ui.Box("card-row");
             for (int r = 0; r < kinds; r++)
             {
                 int resource = r;
-                string held = state.Players[player].Hand[r] + " in hand";
-                string[] captions = counterTo == null ? new[] { held, $"Bank {state.BankRatioFor(player, r)} : 1" } : new[] { held };
+                string held = state.Players[player].Hand[r] + Lang.T(" in hand", " na mão");
+                string[] captions = counterTo == null ? new[] { held, Lang.T("Bank ", "Banco ") + $"{state.BankRatioFor(player, r)} : 1" } : new[] { held };
                 giveRow.Add(_give[r] = new CardPick("give-" + r, catalog.Resources[r],
                     () => _take[resource]?.Value > 0 ? 0 : state.Players[player].Hand[resource], Refresh, captions));
                 takeRow.Add(_take[r] = new CardPick("get-" + r, catalog.Resources[r],
                     () => _give[resource].Value > 0 ? 0 : state.Rules.BankPerResource, Refresh));
             }
             VisualElement table = Ui.Box("trade-table");
-            table.Add(Side("You give", giveRow));
-            table.Add(Side("You get", takeRow));
+            table.Add(Side(Lang.T("You give", "Dás"), giveRow));
+            table.Add(Side(Lang.T("You get", "Recebes"), takeRow));
             panel.Add(table);
 
             bool playersToo = state.Rules.PlayerTrading;
             if (counterTo == null && playersToo)
             {
                 VisualElement partners = Ui.Box("partners");
-                partners.Add(Ui.Text("Offer to", "key"));
+                partners.Add(Ui.Text(Lang.T("Offer to", "Propor a"), "key"));
                 foreach (PlayerState p in state.Players)
                 {
                     if (p.Index == player) continue;
@@ -69,10 +70,10 @@ namespace Hexoria.UI.Match
             }
             panel.Add(_hint = Ui.Text("", "note"));
 
-            _offer = Ui.Button("send-offer", counterTo == null ? "Offer to players" : "Send counteroffer",
+            _offer = Ui.Button("send-offer", counterTo == null ? Lang.T("Offer to players", "Propor aos jogadores") : Lang.T("Send counteroffer", "Enviar contraproposta"),
                 () => submit(new OfferTrade(player, Give, Take, Partners(), counterTo?.Id ?? 0)), counterTo != null);
-            _bank = Ui.Button("trade-bank", "Trade with the bank", () => submit(new TradeWithBank(player, Give, Take)), true);
-            VisualElement buttons = Ui.Row(Ui.Button("close-dialog", counterTo == null ? "Close" : "Back", close));
+            _bank = Ui.Button("trade-bank", Lang.T("Trade with the bank", "Trocar com o banco"), () => submit(new TradeWithBank(player, Give, Take)), true);
+            VisualElement buttons = Ui.Row(Ui.Button("close-dialog", counterTo == null ? Lang.T("Close", "Fechar") : Lang.T("Back", "Voltar"), close));
             if (playersToo) buttons.Add(_offer);
             if (counterTo == null) buttons.Add(_bank);
             panel.Add(buttons);
@@ -127,9 +128,10 @@ namespace Hexoria.UI.Match
             Refusal bank = TradeRules.CheckBank(_state, _player, Give, Take);
             _bank.SetEnabled(bank == Refusal.None);
             _offer.SetEnabled(sides && payable && Partners().Count > 0);
-            _hint.text = !sides ? "Press cards to choose what you give and what you get. The cards in your hand work too."
-                : _counterTo != null ? "The proposer can accept or decline this."
-                : bank == Refusal.None ? "The bank accepts this."
+            _hint.text = !sides ? Lang.T("Press cards to choose what you give and what you get. The cards in your hand work too.",
+                "Seleciona as cartas que queres dar e receber. Também podes escolher cartas da tua mão.")
+                : _counterTo != null ? Lang.T("The proposer can accept or decline this.", "Quem fez a proposta pode aceitar ou recusar.")
+                : bank == Refusal.None ? Lang.T("The bank accepts this.", "O banco aceita esta troca.")
                 : bank == Refusal.BankCannotPay ? MatchText.Refused(bank)
                 : BankWants();
         }
@@ -141,11 +143,15 @@ namespace Hexoria.UI.Match
             for (int r = 0; r < _give.Length; r++)
             {
                 if (_give[r].Value == 0) continue;
-                if (kind >= 0) return "The bank does not take these amounts, but players might.";
+                if (kind >= 0) return Lang.T("The bank does not take these amounts, but players might.",
+                    "O banco não aceita estas quantidades, mas os outros jogadores podem aceitar.");
                 kind = r;
             }
-            string resource = _catalog.Resources[kind].DisplayName.ToLowerInvariant();
-            return $"The bank gives 1 card for {_state.BankRatioFor(_player, kind)} {resource}. Players might agree to this.";
+            string resource = Lang.Name(_catalog.Resources[kind].DisplayName);
+            int ratio = _state.BankRatioFor(_player, kind);
+            return Lang.Pt
+                ? $"O banco dá 1 carta por {ratio} de {resource}. Os outros jogadores podem aceitar a troca."
+                : $"The bank gives 1 card for {ratio} {resource}. Players might agree to this.";
         }
     }
 }

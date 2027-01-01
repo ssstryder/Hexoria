@@ -1,0 +1,65 @@
+﻿HEXORIA    /    Quick start
+
+Choose How to play in the main menu for rules and building costs.
+Open Settings to switch between English and Portuguese (Portugal).
+
+Playing offline
+Choose Single player. Select 1–5 computer opponents, then Easy,
+Normal or Hard. Pick a map and choose Start match. Menu pauses
+computer turns. Leaving ends the game without saving.
+
+Playing around one table
+Choose Local, with phones. Connect the phones to the same local network
+as the computer. Scan the QR code on the game screen with each phone.
+Keep the shared board visible and open your own hand on your phone.
+
+Changing phones or resuming a local game
+Scan the current QR code and enter your previous name. Wait 30 seconds
+if the old phone just disconnected. Show your phone to the host. On the
+computer, allow access only if the player and the six characters match.
+A request expires after one minute. Use a trusted local network.
+
+Playing from different computers
+Everyone should use the same game version. Choose Multiplayer.
+Enter your name. Choose Create a room, then Create private room
+when available. Share the code privately. Friends choose Join with
+code, Paste code and Join room. Direct connection shares your IP
+address. Choose Local network (LAN) for computers on the same network.
+
+Reporting a problem
+Note the game version, language, number of players and last action.
+Hide codes, addresses and private hands before sharing screenshots.
+
+HEXORIA    /    Início rápido
+
+Escolhe Como jogar no menu principal para consultar as regras e os
+custos de construção. Em Settings podes mudar o idioma para português
+de Portugal.
+
+Jogar sem internet
+Escolhe Jogar a solo. Seleciona 1 a 5 adversários virtuais e o nível
+Fácil, Normal ou Difícil. Escolhe o mapa e clica em Iniciar partida.
+O menu interrompe as jogadas do computador. Se saíres, a partida
+termina sem ser guardada.
+
+Jogar à volta da mesa
+Escolhe Local, com telemóveis. Liga os telemóveis à mesma rede local
+do computador. Lê o código QR do ecrã com cada telemóvel. Deixa o
+tabuleiro à vista de todos e consulta a tua mão no telemóvel.
+
+Trocar de telemóvel ou retomar uma partida local
+Lê o QR atual e usa o nome anterior. Se o telemóvel acabou de perder
+a ligação, espera 30 segundos. Mostra o ecrã ao anfitrião. No computador,
+só deve dar acesso se confirmar a pessoa e os seis caracteres. O pedido
+expira ao fim de um minuto. Usa uma rede local de confiança.
+
+Jogar em computadores diferentes
+Usem todos a mesma versão do jogo. Escolhe Multijogador.
+Indica o teu nome. Escolhe Criar sala e depois Criar sala privada,
+se disponível. Partilha o código em privado. Os teus amigos escolhem
+Entrar com código, Colar código e Entrar na sala. A ligação direta
+revela o teu IP. Escolhe Rede local (LAN) para PCs na mesma rede.
+
+Comunicar um problema
+Regista a versão, o idioma, o número de jogadores e a última ação.
+Oculta códigos, endereços e mãos privadas antes de enviar capturas.

@@ -35,7 +35,7 @@ namespace Hexoria.Online.Phones
         public string stage = "lobby";
         public int me;
         public Seat[] seats = Array.Empty<Seat>();
-        public string[] news = Array.Empty<string>();
+        public PhoneNews[] news = Array.Empty<PhoneNews>();
         public int newsId;
 
         // The rest only means something during a match.

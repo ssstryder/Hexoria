@@ -143,6 +143,7 @@ namespace Hexoria.Tests
         {
             Press("tab-online");
             _hud.Q<TextField>("online-name").value = "Ana";
+            Press("choose-lan");
             Press("open-room");
             yield return Until(() => _online.Status == OnlineStatus.InRoom, "the own room");
             foreach (string name in guests)
@@ -175,6 +176,46 @@ namespace Hexoria.Tests
                 foreach (Guest g in _guests) g.Play();
                 yield return null;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator DamagedOnlineSaveRecoversOnlyTheSameTurn()
+        {
+            yield return StartMatch("Bruno", "Clara");
+            byte[] original = _online.Host.MigrationSave();
+            string path = Path.Combine(_folder, "paused.bin");
+            File.WriteAllBytes(path, original);
+            Assert.That(_online.Store.ReadPaused(out bool recovered), Is.EqualTo(original), "legacy save");
+            Assert.That(recovered, Is.False);
+            Assert.That(_online.Store.SavePaused(original));
+            var bytes = File.ReadAllBytes(path);
+            bytes[10] ^= 1;
+            File.WriteAllBytes(path, bytes);
+            Assert.That(_online.Store.ReadPaused(out recovered), Is.EqualTo(original));
+            Assert.That(recovered);
+            bytes[bytes.Length / 2 + 11] ^= 1;
+            File.WriteAllBytes(path, bytes);
+            Assert.That(_online.Store.ReadPaused(out _), Is.Null);
+            Assert.That(_online.Store.SavePaused(original));
+            using (var stream = File.OpenWrite(path)) stream.SetLength(stream.Length / 2);
+            Assert.That(_online.Store.ReadPaused(out recovered), Is.EqualTo(original));
+            Assert.That(recovered);
+        }
+
+        [UnityTest]
+        public IEnumerator SaveFailureLeavesRoomAndPreviousSaveIntact()
+        {
+            yield return StartMatch("Bruno", "Clara");
+            byte[] previous = _online.Host.MigrationSave();
+            Assert.That(_online.Store.SavePaused(previous));
+            Directory.CreateDirectory(Path.Combine(_folder, "paused.bin.new"));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Online data could not be stored"));
+            _online.SaveAndClose();
+            Assert.That(_online.Saving, Is.False);
+            Assert.That(_online.Status, Is.EqualTo(OnlineStatus.InMatch));
+            Assert.That(_online.Store.ReadPaused(out _), Is.EqualTo(previous));
+            int version = _match.State.Version;
+            yield return PlayUntil(s => s.Version > version, 10f);
         }
 
         // --- tests ---------------------------------------------------------------------------------------------------
@@ -314,6 +355,7 @@ namespace Hexoria.Tests
         public IEnumerator Joining_ExplainsWhatWentWrong()
         {
             Press("tab-online");
+            Press("choose-lan");
             _hud.Q<TextField>("room-address").value = "somewhere";
             Press("join-room");
             Assert.That(_hud.Q<Label>("online-message").text, Does.Contain("192.168"));
@@ -323,7 +365,7 @@ namespace Hexoria.Tests
             Assert.That(_online.Status, Is.EqualTo(OnlineStatus.Connecting));
             yield return Until(() => _online.Status == OnlineStatus.Offline, "the attempt to end");
             Assert.That(_hud.Q<Label>("online-message").text, Does.Contain("no answer"));
-            Assert.That(OnlineSession.InternetAvailable == Has("join-code"), "no internet buttons without a cloud project");
+            Assert.That(Has("join-room"), "a failed connection stays on the LAN page");
         }
     }
 }

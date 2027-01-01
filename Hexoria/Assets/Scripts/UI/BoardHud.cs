@@ -58,6 +58,7 @@ namespace Hexoria.UI
             _seed.RegisterValueChangedCallback(OnSeedEntered);
             _seed.RegisterCallback<KeyDownEvent>(OnSeedKey, TrickleDown.TrickleDown);
             session.BoardChanged += ShowMap;
+            Lang.Changed += RefreshLanguage;
             presenter.Presented += OnMatchChanged;
             presenter.Restarted += ShowTile;
             selector.HoverChanged += OnTileChanged;
@@ -65,8 +66,7 @@ namespace Hexoria.UI
             input.PointerBlocked = IsOverPanel;
             input.KeyboardBlocked = () => IsTyping() || _menu.resolvedStyle.display != DisplayStyle.None;
 
-            if (session.Board != null) ShowMap();
-            ShowTile();
+            RefreshLanguage();
         }
 
         private void OnDisable()
@@ -77,6 +77,7 @@ namespace Hexoria.UI
             _seed.UnregisterValueChangedCallback(OnSeedEntered);
             _seed.UnregisterCallback<KeyDownEvent>(OnSeedKey, TrickleDown.TrickleDown);
             session.BoardChanged -= ShowMap;
+            Lang.Changed -= RefreshLanguage;
             presenter.Presented -= OnMatchChanged;
             presenter.Restarted -= ShowTile;
             selector.HoverChanged -= OnTileChanged;
@@ -105,19 +106,26 @@ namespace Hexoria.UI
                 return;
             }
             _seed.SetValueWithoutNotify(SeedText());
-            ShowNote($"A seed is a whole number up to {uint.MaxValue}.", true);
+            ShowNote(Lang.T($"A seed is a whole number up to {uint.MaxValue}.", $"A semente é um número inteiro entre 0 e {uint.MaxValue}."), true);
+        }
+
+        private void RefreshLanguage()
+        {
+            if (session.Board != null) ShowMap();
+            ShowTile();
         }
 
         private void ShowMap()
         {
             int players = session.Preset.PlayerCount;
-            _mapName.text = $"{session.Preset.DisplayName}, {session.Board.Tiles.Count} regions";
+            _mapName.text = $"{Lang.Name(session.Preset.DisplayName)}, {session.Board.Tiles.Count} " + Lang.T("regions", "regiões");
             _playerCount.text = players.ToString(CultureInfo.InvariantCulture);
             _fewer.SetEnabled(HasPreset(players - 1));
             _more.SetEnabled(HasPreset(players + 1));
             _seed.SetValueWithoutNotify(SeedText());
-            if (session.Fairness.IsFair) ShowNote("Balanced map. Share the seed to play the same one.", false);
-            else ShowNote("This seed is less balanced than usual.", true);
+            if (session.Fairness.IsFair) ShowNote(Lang.T("Balanced map. Share the seed to play the same one.",
+                "Mapa equilibrado. Partilha a semente para jogar no mesmo mapa."), false);
+            else ShowNote(Lang.T("This seed is less balanced than usual.", "Esta semente dá um mapa menos equilibrado do que o habitual."), true);
         }
 
         private string SeedText() => session.Board.Seed.ToString(CultureInfo.InvariantCulture);
@@ -150,9 +158,10 @@ namespace Hexoria.UI
             if (!hex.HasValue) return;
 
             TileInfo info = TileInfo.For(session.Board, hex.Value, session.Catalog);
-            _tileName.text = info.Terrain.DisplayName;
+            _tileName.text = Lang.Name(info.Terrain.DisplayName);
             bool raided = info.Produces && match.IsRunning && match.State.Raider == hex.Value;
-            _description.text = raided ? "The raiders are here. This region produces nothing until they leave." : info.Terrain.Description;
+            _description.text = raided ? Lang.T("The raiders are here. This region produces nothing until they leave.",
+                "O ladrão está aqui. Esta região só volta a produzir quando ele sair.") : Lang.Name(info.Terrain.Description);
             // Producing tiles already have facts to show; keeping the panel short leaves more of the board visible.
             _description.style.display = info.Produces && !raided ? DisplayStyle.None : DisplayStyle.Flex;
             _swatch.style.backgroundColor = info.Terrain.Resource ? info.Terrain.Resource.Color : new Color(0.85f, 0.73f, 0.52f);

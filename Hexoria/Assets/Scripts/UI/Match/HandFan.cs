@@ -59,9 +59,29 @@ namespace Hexoria.UI.Match
                 _counts[r].pickingMode = PickingMode.Ignore;
                 _root.Add(_counts[r]);
             }
-            _root.Add(_empty = Ui.Text("No cards in hand", "hand-empty"));
+            _root.Add(_empty = Ui.Text(EmptyMessage, "hand-empty"));
             _empty.pickingMode = PickingMode.Ignore;
             _root.RegisterCallback<GeometryChangedEvent>(_ => Arrange());
+        }
+
+        private static string EmptyMessage => Lang.T("No cards in hand", "Sem cartas na mão");
+
+        public void Translate()
+        {
+            _empty.text = EmptyMessage;
+            foreach (Slot slot in _slots)
+            {
+                if (slot.Kind == Kind.Resource)
+                {
+                    slot.Root.Clear();
+                    slot.Root.Add(CardFace.Of(_catalog.Resources[slot.Index]));
+                }
+                else if (slot.Kind == Kind.Development)
+                {
+                    slot.Root.Clear();
+                    slot.Root.Add(CardFace.Of(_catalog.MatchRules.Cards[slot.Index]));
+                }
+            }
         }
 
         /// <summary>Cards pressed in the hand go to this receiver until <see cref="Release"/>.</summary>

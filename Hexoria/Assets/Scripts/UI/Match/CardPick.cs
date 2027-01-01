@@ -18,7 +18,7 @@ namespace Hexoria.UI.Match
             _max = max;
             _changed = changed;
             AddToClassList("pick");
-            Add(_more = new Button(Take) { name = id + "-more", tooltip = resource.DisplayName });
+            Add(_more = new Button(Take) { name = id + "-more", tooltip = Lang.Name(resource.DisplayName) });
             _more.AddToClassList("pick-card");
             CardFace face = CardFace.Of(resource, CardFace.Small);
             _badge = face.AddBadge();

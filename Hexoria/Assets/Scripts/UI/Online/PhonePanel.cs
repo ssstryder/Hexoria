@@ -14,18 +14,36 @@ namespace Hexoria.UI.Online
     {
         private const int QuietBorder = 4; // modules; readers need it
 
+        private static string Problem(string text) => !Lang.Pt ? text : text switch
+        {
+            "This computer is not on a network. Connect it to the same Wi-Fi as the phones." =>
+                "Este computador não está ligado à rede. Liga-o à mesma rede Wi-Fi dos telemóveis.",
+            "This computer does not allow the game to invite phones." =>
+                "Este computador não permite que os telemóveis se liguem ao jogo.",
+            "The saved match is unreadable or belongs to a different version." =>
+                "A partida guardada está danificada ou pertence a outra versão do jogo.",
+            _ => text
+        };
+
         public static void Build(VisualElement root, PhoneTable table, BoardSession board, MatchTheme theme)
         {
             if (!table.IsOpen)
             {
-                Label problem = Ui.Text(table.Problem, "note", "note--warning");
+                Label problem = Ui.Text(Problem(table.Problem), "note", "note--warning");
                 problem.name = "phone-problem";
                 root.Add(problem);
-                root.Add(Ui.Button("phones-retry", "Try again", table.Open));
+                root.Add(Ui.Button("phones-retry", Lang.T("Try again", "Tentar de novo"), table.Open));
                 return;
             }
-            root.Add(table.IsTest ? Ui.Text("Test table. Phones cannot join it.", "note", "note--warning")
-                : Ui.Text("Scan with the phone camera, on the same Wi-Fi as this computer. This screen is the table.", "note"));
+            if (table.CanResume)
+            {
+                root.Add(Ui.Button("resume-phones", Lang.T("Resume local match", "Retomar partida local"), table.ResumeMatch, true));
+                root.Add(Ui.Text(Lang.T("Scan again, use your previous name and confirm each phone on this computer.", "Lê o novo QR, usa o mesmo nome e confirma cada telemóvel no computador."), "note"));
+                if (table.Problem.Length > 0) root.Add(Ui.Text(Problem(table.Problem), "note", "note--warning"));
+            }
+            root.Add(table.IsTest ? Ui.Text(Lang.T("Test table. Phones cannot join it.", "Mesa de teste. Os telemóveis não podem entrar."), "note", "note--warning")
+                : Ui.Text(Lang.T("Scan with the phone camera, on the same Wi-Fi as this computer. This screen is the table.",
+                    "Liga o telemóvel à mesma rede Wi-Fi do computador e lê o código QR com a câmara. Este ecrã é a mesa."), "note"));
             root.Add(Code(table.Address, "phone-code"));
             Label address = Ui.Text(table.Address, "phone-address");
             address.name = "phone-address";
@@ -39,19 +57,36 @@ namespace Hexoria.UI.Online
                 row.name = "phone-" + i;
                 row.Add(Ui.Swatch(theme.Teams[i].Color));
                 row.Add(Ui.Text(table.NameOf(i), "member-name"));
-                if (table.IsAway(i)) row.Add(Ui.Text("Away", "member-state"));
-                Button remove = Ui.Button("remove-phone-" + i, "Remove", () => table.Remove(seat));
+                if (table.IsAway(i)) row.Add(Ui.Text(Lang.T("Away", "Ausente"), "member-state"));
+                Button remove = Ui.Button("remove-phone-" + i, Lang.T("Remove", "Remover"), () => table.Remove(seat));
                 remove.AddToClassList("member-remove");
                 row.Add(remove);
                 members.Add(row);
             }
             root.Add(members);
-            Button map = Ui.Button("phones-new-map", "New map", board.NewMap);
+            Button map = Ui.Button("phones-new-map", Lang.T("New map", "Novo mapa"), board.NewMap);
             root.Add(map);
-            Button start = Ui.Button("start-phones", table.Count < MatchEngine.MinPlayers ? "Start match" : $"Start with {table.Count} players", table.StartMatch, true);
+            string startLabel = table.Count < MatchEngine.MinPlayers ? Lang.T("Start match", "Iniciar partida")
+                : Lang.T($"Start with {table.Count} players", $"Começar com {table.Count} jogadores");
+            Button start = Ui.Button("start-phones", startLabel, () =>
+            {
+                if (!table.CanResume)
+                {
+                    table.StartMatch();
+                    return;
+                }
+                root.Clear();
+                root.Add(Ui.Text(Lang.T("Replace the saved local match? Its progress will be lost.", "Queres substituir a partida local guardada? Vais perder o progresso."), "note", "note--warning"));
+                root.Add(Ui.Button("cancel-replace", Lang.T("Keep saved match", "Manter a partida guardada"), () =>
+                {
+                    root.Clear();
+                    Build(root, table, board, theme);
+                }, true));
+                root.Add(Ui.Button("replace-phones", Lang.T("Replace and start", "Substituir e começar"), table.StartMatch));
+            }, !table.CanResume);
             start.SetEnabled(table.CanStart);
             root.Add(start);
-            if (table.Count < MatchEngine.MinPlayers) root.Add(Ui.Text(table.Count == 0 ? "Nobody has joined yet." : "Waiting for another player.", "note"));
+            if (table.Count < MatchEngine.MinPlayers) root.Add(Ui.Text(table.Count == 0 ? Lang.T("Nobody has joined yet.", "Ainda ninguém entrou.") : Lang.T("Waiting for another player.", "À espera de mais um jogador."), "note"));
         }
 
         /// <summary>A QR code. The picture goes away together with the element.</summary>

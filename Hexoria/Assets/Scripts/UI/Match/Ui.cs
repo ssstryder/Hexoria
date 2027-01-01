@@ -1,6 +1,7 @@
 using System;
 using Hexoria.Core.Match;
 using Hexoria.Data;
+using Hexoria.Online;
 using UnityEngine.UIElements;
 
 namespace Hexoria.UI.Match
@@ -19,6 +20,20 @@ namespace Hexoria.UI.Match
         {
             var label = new Label(text) { enableRichText = false }; // may hold a name that a player typed
             foreach (string c in classes) label.AddToClassList(c);
+            return label;
+        }
+
+        public static Label ReconnectCountdown(OnlineSession online)
+        {
+            Label label = Text("", "body");
+            void Refresh()
+            {
+                int seconds = online.ReconnectSeconds;
+                string time = $"{seconds / 60}:{seconds % 60:00}";
+                label.text = Lang.T($"Retrying for up to {time}", $"A tentar novamente durante mais {time}");
+            }
+            Refresh();
+            label.schedule.Execute(Refresh).Every(500);
             return label;
         }
 
@@ -79,8 +94,8 @@ namespace Hexoria.UI.Match
         {
             var parts = new System.Collections.Generic.List<string>();
             for (int r = 0; r < catalog.Resources.Count; r++)
-                if (bundle[r] > 0) parts.Add($"{bundle[r]} {catalog.Resources[r].DisplayName.ToLowerInvariant()}");
-            return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
+                if (bundle[r] > 0) parts.Add($"{bundle[r]} {Lang.Name(catalog.Resources[r].DisplayName).ToLowerInvariant()}");
+            return parts.Count == 0 ? Lang.T("nothing", "nada") : string.Join(", ", parts);
         }
     }
 }

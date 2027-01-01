@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
   id: quarry
   displayName: Quarry
-  description: Red banks cut in steps, down to the good clay.
+  description: The potters of Corval fire jars from the local red clay.
   resource: {fileID: 11400000, guid: cd75010b29c8846ada77d6b67d721f37, type: 2}
   tilePrefabs:
   - {fileID: 916250368476181420, guid: d1efa49ae775349a1a092e8def57a0e1, type: 3}

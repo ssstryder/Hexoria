@@ -2,6 +2,7 @@
 import math
 
 import props
+import pieces
 import terrain
 from meshkit import TAU, Kit, rng_for
 from terrain import SEA_TOP, TILE_TOP, hex_ring
@@ -20,12 +21,42 @@ def harbor(name):
             k.cone(6, 0.014, 0.013, 0.0, deck + 0.055, "wood_dark", x=x, y=y)
     # Two gangways that reach the corners this harbour serves
     for s in (-1, 1):
+        k.box(.370, .053, .022, "wood_dark", x=s*.275, y=.072, z=deck-.019, rot=-s*.18)
         steps = 6
         for i in range(steps):
             f = i / (steps - 1)
             k.box(0.052, 0.09, 0.014, rng.choice(("wood", "wood_light")), x=s * (0.12 + f * 0.31), y=0.10 - f * 0.055,
                   z=deck + 0.002, rot=-s * 0.18)
-        k.cone(6, 0.012, 0.011, 0.0, deck + 0.05, "wood_dark", x=s * 0.27, y=0.125)
+        k.cone(6, 0.012, 0.011, 0.0, deck + 0.05, "wood_dark", x=s * 0.27, y=0.110)
+    # A stone fish quay to port. Leave the gangways clear for both coastal sites.
+    quay = deck + .016
+    k.box(.189, .205, quay-.006, "stone", x=-.177, y=.263, t0=.05, t1=.65)
+    for i in range(4):
+        k.box(.188, .049, .013, "sandstone", x=-.177, y=.188+i*.050, z=quay-.008)
+    # Whitewashed lota with a blue plinth and striped canvas awning.
+    shed = Kit()
+    shed.add(pieces.prism([(-.048, 0), (.048, 0), (.048, .095), (0, .139), (-.048, .095)],
+                          -.071, .071, "wool", .95))
+    shed.box(.146, .100, .023, "ocean", t0=.55, t1=.95)
+    pieces.tiled_roof(shed, .163, .114, .095, .044, "ocean")
+    shed.box(.095, .006, .060, "wood_dark", y=-.049)
+    for i in range(7):
+        color = "sail" if i % 2 == 0 else "ocean2"
+        x = (i-3)*.018
+        shed.add(pieces.prism([(-.049, .079), (-.094, .061), (-.094, .054), (-.049, .072)],
+                              x-.009, x+.009, color, .95))
+        shed.box(.018, .004, .011, color, x=x, y=-.093, z=.047)
+    k.add(shed, -.205, .263, quay+.005, rot=math.pi/2)
+    # Painted harbour light on a masonry spur. The trading plaque is at y=.84.
+    x, y = -.168, .431
+    k.cone(8, .090, .076, 0, quay, "slate", x=x, y=y)
+    for z, h, r, end, color in ((0, .062, .061, .054, "wool"), (.062, .113, .054, .048, "crimson"),
+                               (.113, .177, .048, .041, "wool"), (.177, .190, .060, .059, "slate_dark"),
+                               (.190, .232, .033, .033, "wheat"), (.232, .271, .053, .006, "crimson")):
+        k.cone(10, r, end, quay+z, quay+h, color, x=x, y=y, t0=.55, t1=1, cap_bottom=True)
+    for i in range(6):
+        a = i*TAU/6
+        k.cone(4, .004, .004, quay+.190, quay+.233, "slate_dark", x=x+.034*math.cos(a), y=y+.034*math.sin(a))
     k.add(props.crate(), 0.05, 0.36, deck + 0.016, rot=0.3)
     k.add(props.crate(0.045), 0.045, 0.30, deck + 0.016, rot=-0.2)
     k.add(props.barrel(), -0.055, 0.40, deck + 0.016)

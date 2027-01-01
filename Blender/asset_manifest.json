@@ -1,51 +1,51 @@
 {
   "HEX_Forest_01": {
     "folder": "Terrain",
-    "triangles": 2932
+    "triangles": 4395
   },
   "HEX_Forest_02": {
     "folder": "Terrain",
-    "triangles": 3380
+    "triangles": 5226
   },
   "HEX_Farmland_01": {
     "folder": "Terrain",
-    "triangles": 5623
+    "triangles": 5975
   },
   "HEX_Farmland_02": {
     "folder": "Terrain",
-    "triangles": 5599
+    "triangles": 5951
   },
   "HEX_Pasture_01": {
     "folder": "Terrain",
-    "triangles": 1484
+    "triangles": 1916
   },
   "HEX_Pasture_02": {
     "folder": "Terrain",
-    "triangles": 1484
+    "triangles": 1916
   },
   "HEX_Mountain_01": {
     "folder": "Terrain",
-    "triangles": 1433
+    "triangles": 1561
   },
   "HEX_Mountain_02": {
     "folder": "Terrain",
-    "triangles": 1433
+    "triangles": 1561
   },
   "HEX_Quarry_01": {
     "folder": "Terrain",
-    "triangles": 1481
+    "triangles": 1962
   },
   "HEX_Quarry_02": {
     "folder": "Terrain",
-    "triangles": 1481
+    "triangles": 1962
   },
   "HEX_Desert_01": {
     "folder": "Terrain",
-    "triangles": 1572
+    "triangles": 1602
   },
   "BLD_Harbor_01": {
     "folder": "Buildings",
-    "triangles": 850
+    "triangles": 1506
   },
   "OBJ_HarborPlaque_01": {
     "folder": "Props",
@@ -177,23 +177,23 @@
   },
   "ENV_Boat_01": {
     "folder": "Environment",
-    "triangles": 61
+    "triangles": 99
   },
   "PCE_Road_01": {
     "folder": "Pieces",
-    "triangles": 648
+    "triangles": 1148
   },
   "PCE_Settlement_01": {
     "folder": "Pieces",
-    "triangles": 848
+    "triangles": 544
   },
   "PCE_City_01": {
     "folder": "Pieces",
-    "triangles": 1056
+    "triangles": 1470
   },
   "OBJ_Raider_01": {
     "folder": "Props",
-    "triangles": 676
+    "triangles": 922
   },
   "OBJ_Die_01": {
     "folder": "Props",

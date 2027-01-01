@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
   id: farmland
   displayName: Farmland
-  description: Ploughed terraces, heavy with grain by late summer.
+  description: The sails turn above the wheat fields of the Alentejo.
   resource: {fileID: 11400000, guid: 83ed6914ac6b44e72889bd4b5ededc06, type: 2}
   tilePrefabs:
   - {fileID: 2574419547690460822, guid: 3a510c4be5747489586de9a6efd5b131, type: 3}

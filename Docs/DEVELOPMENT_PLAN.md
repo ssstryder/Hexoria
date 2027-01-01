@@ -20,13 +20,13 @@
 
 **First playable milestone:** two to six people finish a match on one computer, with every action validated by the command processor.
 
-## Phase 3 order (done, except the internet part, which needs your account)
+## Phase 3 order
 
 1. Filtered copies and events per player, message formats (Core)
 2. Room host and client, turn clock, stand-in, save and resume (Core)
 3. Network link, direct connection by address
 4. Waiting room, match interface for one seat
-5. Internet rooms by code and quick match: written, never run
+5. Internet rooms by code, host migration and quick match tested via Relay on one Windows PC.
 6. Brought forward from Phase 4 at the owner's request: the map builds itself, a moving sea without an end, life on the terrains
 
 ## Phase 4 order (done; the sound still needs your ears)
@@ -37,12 +37,20 @@
 4. Effects for building, production, raiders and victory; evening light; less motion
 5. At the owner's request: a hand of real cards, trades with cards, illustrated development cards
 
+## After Phase 4
+
+English is the default. Players can choose European Portuguese on each computer and phone.
+Check both languages in the same match on real devices, including a trade, a card purchase and a reconnection.
+
+Local phone matches now use the existing match snapshot format for autosave and resume.
+Before moving on, verify a full restart with real phones, including a pending trade and players rejoining in a different order.
+See [IDEIAS.md](IDEIAS.md) for the remaining priorities.
+
 ## Multiplayer dependencies
 
 - `com.unity.netcode.gameobjects` 3.2.1, the version this editor recommends.
 - `com.unity.services.multiplayer` 2.5.1, for sessions, lobby, relay and matchmaking.
-- **From you:** a Unity Cloud project linked to this one, with Authentication, Lobby, Relay and Matchmaker turned on. Internet rooms
-  appear in the game and can be tested only after that.
+- Shorten the cloud election timeout and repeat the three-player Relay disconnect test on separate computers.
 
 ## Risks
 
@@ -50,7 +58,7 @@
 | --- | --- |
 | Rules and presentation become mixed | Assembly boundaries; every rule tested in Core |
 | A changed host program can see or change hidden data | Accepted for the prototype. Dedicated server later, using the same `RoomHost` |
-| Host leaves the match | The host can resume it from disk. Internet rooms need a dedicated server for this |
+| Host leaves the match | LAN hosts can resume from disk. Relay elects a successor who restores the latest snapshot |
 | Six-player matches drag | Online, trades are answered at the same time and turns can have a limit. Measure turn length with bots |
 | Balance on the new 13, 16, 24 and 29 hex boards | Fairness limits now; bot-against-bot statistics in Phase 5 |
 | Service costs and quotas | Check current Unity pricing before public matchmaking |

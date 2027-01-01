@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none" stroke="#f9dda6">
+  <circle cx="120" cy="120" r="85"/>
+  <circle cx="120" cy="120" r="78" stroke-width="4" stroke-dasharray="1 4.105"/>
+  <circle cx="120" cy="120" r="71"/>
+  <g id="arm">
+    <path d="M120 16 136 104 120 120 104 104Z"/>
+    <path d="M120 16v104l-16-16Z" fill="#f9dda6"/>
+    <path d="M178 62 151 107 136 104 132 89Z"/>
+    <path d="M178 62 136 104l-4-15Z" fill="#f9dda6"/>
+  </g>
+  <use href="#arm" transform="rotate(90 120 120)"/>
+  <use href="#arm" transform="rotate(180 120 120)"/>
+  <use href="#arm" transform="rotate(270 120 120)"/>
+  <circle cx="120" cy="120" r="9" stroke-width="3" fill="#144757"/>
+</svg>

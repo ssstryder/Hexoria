@@ -58,7 +58,7 @@ def patrol(rng):
     kit.add(pieces.raider("OBJ_Raider_01"), scale=1.55)
     for x, y, s in ((-0.27, 0.06, 0.10), (0.27, 0.10, 0.12), (0.20, -0.20, 0.06), (-0.2, -0.2, 0.05)):
         kit.add(props.rock(rng, s, "stone"), x, y)
-    kit.add(props.cactus(rng, 0.2), -0.18, 0.2)
+    kit.add(props.grass_tuft(rng, .15, "leaf_warm"), -.18, .2)
     return kit
 
 
@@ -75,11 +75,11 @@ def landmark(rng):
 def road_crew(rng):
     kit = stage("grass2", "earth")
     for i in (-0.5, 0.5):
-        kit.add(pieces.road("PCE_Road_01"), i * 0.30, -0.20 + i * 0.09, 0, 0.24, 0.66)
+        kit.add(pieces.road("PCE_Road_01"), i * 0.315, -0.195, 0, 0, 0.46)
     kit.add(props.cart(rng), -0.13, 0.08, 0, -0.9, 2.7)
     kit.add(props.log_pile(6, 0.17, 0.024), 0.22, 0.15, 0, 0.3, 1.35)
     kit.add(props.barrel(), -0.32, -0.08, scale=1.9)
-    kit.add(props.brick_stack(rng, 3, 3), 0.26, -0.10, 0, 0.6, 1.3)
+    kit.add(props.brick_stack(rng, 3, 3), 0.245, -0.045, 0, 0.6, 1.15)
     return kit
 
 
@@ -245,6 +245,15 @@ def save(name, pixels):
     image.pixels.foreach_set(np.clip(pixels, 0, 1).astype(np.float32).ravel())
     image.filepath_raw, image.file_format = os.path.join(OUT, name + ".png"), "PNG"
     image.save()
+    if "--publish" in sys.argv:
+        assets = os.path.join(ROOT, "Hexoria", "Assets")
+        image.filepath_raw = os.path.join(assets, "Art", "Cards", name + ".png")
+        image.save()
+        settings = bpy.context.scene.render.image_settings
+        previous = settings.file_format, settings.quality
+        settings.file_format, settings.quality = "WEBP", 90
+        image.save_render(os.path.join(assets, "StreamingAssets", "Phone", name + ".webp"))
+        settings.file_format, settings.quality = previous
     bpy.data.images.remove(image)
     print("[cards]", name)
     return pixels

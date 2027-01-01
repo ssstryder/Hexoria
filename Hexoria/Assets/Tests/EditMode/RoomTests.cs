@@ -446,6 +446,45 @@ namespace Hexoria.Tests
         }
 
         [Test]
+        public void PausingDuringATradeKeepsEveryHandAndClockAndRotatesInvites()
+        {
+            var room = new TestRoom();
+            var players = room.Start(3, 300);
+            var script = new ScriptedPlayer(5);
+            room.PlayUntil(players, script, s => s.Offers.Count > 0);
+            room.Wait(5);
+            var original = MatchSnapshot.Write(room.Host.State);
+            var views = players.Select(p => MatchSnapshot.Write(p.State)).ToArray();
+            int asked = room.Host.State.Offers[0].WaitingList[0];
+            // Step advances 0.2 s after sending the offer. Wait advances a further 5 s.
+            float remaining = players[asked].Client.Presence.Remaining[asked] - 5.2f;
+
+            room.Use(RoomHost.Reopen(room.Host.MigrationSave(), room, room, room.Dice, out string owner));
+            var back = new TestRoom.Copy[3];
+            back[0] = room.Join("", owner);
+            for (int i = 2; i > 0; i--)
+            {
+                Assert.That(room.Join("", players[i].Client.Token).Rejected, Is.EqualTo(RejectReason.SeatGone));
+                string invite = room.Host.SeatInvitation(players[i].Client.Id);
+                Assert.That(invite, Is.Not.Null.And.Not.Empty);
+                back[i] = room.Join("", invite);
+                Assert.That(room.Join("", invite).Rejected, Is.EqualTo(RejectReason.SeatGone));
+            }
+            room.Wait(40);
+            back[0].Client.StartMatch();
+            room.Deliver();
+            Assert.That(MatchSnapshot.Write(room.Host.State), Is.EqualTo(original));
+            for (int i = 0; i < back.Length; i++)
+            {
+                Assert.That(back[i].Client.Seat, Is.EqualTo(i));
+                Assert.That(MatchSnapshot.Write(back[i].State), Is.EqualTo(views[i]));
+            }
+            Assert.That(back[asked].Client.Presence.Remaining[asked], Is.EqualTo(remaining).Within(.01f));
+            room.Wait(31);
+            Assert.That(room.Host.State.Offers, Is.Empty);
+        }
+
+        [Test]
         public void ADamagedSave_IsRefused()
         {
             var room = new TestRoom();

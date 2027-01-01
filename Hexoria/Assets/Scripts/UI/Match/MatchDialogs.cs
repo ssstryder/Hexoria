@@ -29,34 +29,36 @@ namespace Hexoria.UI.Match
         {
             VisualElement head = Ui.Box("tile-head");
             head.Add(Ui.Swatch(_theme.Teams[seat].Color));
-            head.Add(Ui.Text($"{s.Players[seat].Name}, you are next", "title"));
+            head.Add(Ui.Text((Lang.Pt ? $"{s.Players[seat].Name}, agora jogas tu" : $"{s.Players[seat].Name}, you are next"), "title"));
             panel.Add(head);
-            string reason = s.Phase == MatchPhase.Discard ? "The raiders want part of your hand."
-                : s.Offers.Count > 0 ? $"{s.Players[s.Offers[0].From].Name} has an offer for you."
-                : s.Phase == MatchPhase.Roll ? "It is your turn." : "Your turn continues.";
-            panel.Add(Ui.Text(reason + " Take the seat before you show your hand.", "body"));
-            panel.Add(Ui.Row(Ui.Button("show-hand", "Show my hand", confirm, true)));
+            string reason = s.Phase == MatchPhase.Discard ? Lang.T("The raiders want part of your hand.", "O ladrão exige parte das tuas cartas.")
+                : s.Offers.Count > 0 ? (Lang.Pt ? $"{s.Players[s.Offers[0].From].Name} tem uma proposta para ti." : $"{s.Players[s.Offers[0].From].Name} has an offer for you.")
+                : s.Phase == MatchPhase.Roll ? Lang.T("It is your turn.", "É a tua vez.") : Lang.T("Your turn continues.", "Continua o teu turno.");
+            panel.Add(Ui.Text(reason + Lang.T(" Take the seat before you show your hand.", " Senta-te antes de mostrares a tua mão."), "body"));
+            panel.Add(Ui.Row(Ui.Button("show-hand", Lang.T("Show my hand", "Mostrar a minha mão"), confirm, true)));
         }
 
         public void Discard(VisualElement panel, MatchState s, int seat)
         {
             int needed = s.Players[seat].MustDiscard;
-            panel.Add(Ui.Text($"Give up {needed} resources", "title"));
-            panel.Add(Ui.Text($"You held more than {s.Rules.HandLimit} when the raiders came.", "body"));
-            Picker(panel, "discard", needed, r => s.Players[seat].Hand[r], picked => new DiscardResources(seat, picked), "Give up", null, true);
+            panel.Add(Ui.Text((Lang.Pt ? $"Descarta {needed} recursos" : $"Give up {needed} resources"), "title"));
+            panel.Add(Ui.Text(Lang.Pt
+                ? $"Tinhas mais de {s.Rules.HandLimit} recursos quando o ladrão chegou."
+                : $"You held more than {s.Rules.HandLimit} when the raiders came.", "body"));
+            Picker(panel, "discard", needed, r => s.Players[seat].Hand[r], picked => new DiscardResources(seat, picked), Lang.T("Give up", "Descartar"), null, true);
         }
 
         public void Offer(VisualElement panel, MatchState s, int seat, TradeOffer offer, Action counter)
         {
-            panel.Add(Ui.Text($"{s.Players[offer.From].Name} offers a trade", "title"));
-            panel.Add(Deal("You get", offer.Give, "You give", offer.Want));
+            panel.Add(Ui.Text((Lang.Pt ? $"{s.Players[offer.From].Name} propõe uma troca" : $"{s.Players[offer.From].Name} offers a trade"), "title"));
+            panel.Add(Deal(Lang.T("You get", "Recebes"), offer.Give, Lang.T("You give", "Dás"), offer.Want));
             bool canPay = s.Players[seat].Hand.Covers(offer.Want);
-            if (!canPay) panel.Add(Ui.Text("You do not have what they ask for.", "note", "note--warning"));
-            Button accept = Ui.Button("accept-offer", "Accept", () => _submit(new AnswerTrade(seat, offer.Id, true)), true);
+            if (!canPay) panel.Add(Ui.Text(Lang.T("You do not have what they ask for.", "Não tens os recursos pedidos."), "note", "note--warning"));
+            Button accept = Ui.Button("accept-offer", Lang.T("Accept", "Aceitar"), () => _submit(new AnswerTrade(seat, offer.Id, true)), true);
             accept.SetEnabled(canPay);
-            Button change = Ui.Button("counter-offer", "Counteroffer", counter);
+            Button change = Ui.Button("counter-offer", Lang.T("Counteroffer", "Contraproposta"), counter);
             change.SetEnabled(s.Players[seat].Hand.Total > 0);
-            panel.Add(Ui.Row(Ui.Button("decline-offer", "Decline", () => _submit(new AnswerTrade(seat, offer.Id, false))), change, accept));
+            panel.Add(Ui.Row(Ui.Button("decline-offer", Lang.T("Decline", "Recusar"), () => _submit(new AnswerTrade(seat, offer.Id, false))), change, accept));
         }
 
         public void Card(VisualElement panel, MatchState s, int seat, int card)
@@ -68,22 +70,23 @@ namespace Hexoria.UI.Match
             spread.Add(side);
             panel.Add(spread);
             panel = side; // everything the player chooses stands beside the card
-            panel.Add(Ui.Text(definition.Description, "body"));
+            panel.Add(Ui.Text(Lang.Name(definition.Description), "body"));
             string obstacle = Obstacle(s, seat, card, spec);
             if (obstacle != null)
             {
-                panel.Add(Ui.Text("Keep it for now", "title"));
+                panel.Add(Ui.Text(Lang.T("Keep it for now", "Guarda a carta por agora"), "title"));
                 panel.Add(Ui.Text(obstacle, "note", "note--warning"));
-                panel.Add(Ui.Row(Ui.Button("close-dialog", "Close", _close)));
+                panel.Add(Ui.Row(Ui.Button("close-dialog", Lang.T("Close", "Fechar"), _close)));
                 return;
             }
 
-            panel.Add(Ui.Text(spec.Effect == CardEffect.TakeFromBank ? "What do you take?"
-                : spec.Effect == CardEffect.LevyResource ? "Which resource do you name?" : "Play this card?", "title"));
+            panel.Add(Ui.Text(spec.Effect == CardEffect.TakeFromBank ? Lang.T("What do you take?", "O que queres receber?")
+                : spec.Effect == CardEffect.LevyResource ? Lang.T("Which resource do you name?", "Que recurso escolhes?")
+                : Lang.T("Play this card?", "Queres jogar esta carta?"), "title"));
             switch (spec.Effect)
             {
                 case CardEffect.TakeFromBank:
-                    Picker(panel, "take", Math.Min(spec.Amount, s.Bank.Total), r => s.Bank[r], take => new PlayCard(seat, card, take), "Play", _close, false);
+                    Picker(panel, "take", Math.Min(spec.Amount, s.Bank.Total), r => s.Bank[r], take => new PlayCard(seat, card, take), Lang.T("Play", "Jogar"), _close, false);
                     break;
                 case CardEffect.LevyResource:
                     VisualElement choices = Ui.Box("card-row");
@@ -96,11 +99,11 @@ namespace Hexoria.UI.Match
                         choices.Add(choice);
                     }
                     panel.Add(choices);
-                    panel.Add(Ui.Row(Ui.Button("close-dialog", "Keep the card", _close)));
+                    panel.Add(Ui.Row(Ui.Button("close-dialog", Lang.T("Keep the card", "Guardar a carta"), _close)));
                     break;
                 default:
-                    panel.Add(Ui.Row(Ui.Button("close-dialog", "Keep the card", _close),
-                        Ui.Button("play-card", "Play", () => _submit(new PlayCard(seat, card)), true)));
+                    panel.Add(Ui.Row(Ui.Button("close-dialog", Lang.T("Keep the card", "Guardar a carta"), _close),
+                        Ui.Button("play-card", Lang.T("Play", "Jogar"), () => _submit(new PlayCard(seat, card)), true)));
                     break;
             }
         }
@@ -109,55 +112,64 @@ namespace Hexoria.UI.Match
         {
             if (s.CardPlayedThisTurn) return MatchText.Refused(Refusal.CardAlreadyPlayed);
             if (s.Players[seat].CountPlayable(card) == 0) return MatchText.Refused(Refusal.CardBoughtThisTurn);
-            if (s.Phase == MatchPhase.Roll && !spec.PlayableBeforeRoll) return "Roll the dice before you play this card.";
+            if (s.Phase == MatchPhase.Roll && !spec.PlayableBeforeRoll)
+                return Lang.T("Roll the dice before you play this card.", "Lança os dados antes de jogares esta carta.");
             if (spec.Effect == CardEffect.TakeFromBank && s.Bank.IsEmpty) return MatchText.Refused(Refusal.BankCannotPay);
             if (spec.Effect == CardEffect.FreeRoads && (s.Players[seat].RoadsLeft == 0 || Placement.LegalRoads(s, seat).Count == 0))
-                return "You have nowhere to build a road.";
+                return Lang.T("You have nowhere to build a road.", "Não tens onde construir uma estrada.");
             return null;
         }
 
         public void Victim(VisualElement panel, MatchState s, IReadOnlyList<int> victims, Action<int> choose)
         {
-            panel.Add(Ui.Text("Who do the raiders rob?", "title"));
+            panel.Add(Ui.Text(Lang.T("Who do the raiders rob?", "Quem vai o ladrão roubar?"), "title"));
             VisualElement choices = Ui.Box("choices");
             foreach (int victim in victims)
-                choices.Add(Ui.Button("rob-" + victim, $"{s.Players[victim].Name}, {s.Players[victim].Hand.Total} in hand", () => choose(victim)));
+                choices.Add(Ui.Button("rob-" + victim,
+                    $"{s.Players[victim].Name}, {s.Players[victim].Hand.Total}" + Lang.T(" in hand", " na mão"), () => choose(victim)));
             panel.Add(choices);
-            panel.Add(Ui.Row(Ui.Button("close-dialog", "Choose another region", _close)));
+            panel.Add(Ui.Row(Ui.Button("close-dialog", Lang.T("Choose another region", "Escolher outra região"), _close)));
         }
 
         /// <summary>Shown to the player whose offer the others are thinking about.</summary>
         public void Waiting(VisualElement panel, MatchState s, int seat, TradeOffer offer)
         {
-            panel.Add(Ui.Text("Your offer is on the table", "title"));
-            panel.Add(Deal("You give", offer.Give, "You get", offer.Want));
-            panel.Add(Fact("Still thinking", string.Join(", ", offer.Waiting.Select(p => s.Players[p].Name))));
-            panel.Add(Ui.Row(Ui.Button("withdraw-offer", "Withdraw", () => _submit(new CancelTrade(seat, offer.Id)))));
+            panel.Add(Ui.Text(Lang.T("Your offer is on the table", "A tua proposta está em aberto"), "title"));
+            panel.Add(Deal(Lang.T("You give", "Dás"), offer.Give, Lang.T("You get", "Recebes"), offer.Want));
+            panel.Add(Fact(Lang.T("Still thinking", "Ainda a decidir"), string.Join(", ", offer.Waiting.Select(p => s.Players[p].Name))));
+            panel.Add(Ui.Row(Ui.Button("withdraw-offer", Lang.T("Withdraw", "Retirar proposta"), () => _submit(new CancelTrade(seat, offer.Id)))));
         }
 
-        public void Reconnecting(VisualElement panel, Action leave)
+        public void Reconnecting(VisualElement panel, Hexoria.Online.OnlineSession online)
         {
-            panel.Add(Ui.Text("The connection was lost", "title"));
-            panel.Add(Ui.Text("Trying to get you back to your seat. The match waits a little while for you.", "body"));
-            panel.Add(Ui.Row(Ui.Button("stop-reconnecting", "Stop trying", leave)));
+            panel.Add(Ui.Text(Lang.T("The connection was lost", "Perdeste a ligação"), "title"));
+            panel.Add(Ui.Text(online.KeepsSeats
+                ? Lang.T("Trying to recover your seat. The match may continue while you are away.",
+                    "Estamos a recuperar o teu lugar. A partida pode continuar sem ti.")
+                : Lang.T("Reconnecting to the room. If the host left, another player will take over.",
+                    "A restabelecer a ligação à sala. Se o anfitrião saiu, outro jogador assumirá essa função."), "body"));
+            panel.Add(Ui.ReconnectCountdown(online));
+            panel.Add(Ui.Row(Ui.Button("stop-reconnecting", Lang.T("Stop trying", "Desistir"), online.Leave)));
         }
 
         public void Leave(VisualElement panel, string consequence, Action leave)
         {
-            panel.Add(Ui.Text("Leave this match?", "title"));
+            panel.Add(Ui.Text(Lang.T("Leave this match?", "Queres sair da partida?"), "title"));
             panel.Add(Ui.Text(consequence, "body"));
-            panel.Add(Ui.Row(Ui.Button("close-dialog", "Keep playing", _close), Ui.Button("confirm-leave", "Leave match", leave, true)));
+            panel.Add(Ui.Row(Ui.Button("close-dialog", Lang.T("Keep playing", "Continuar a jogar"), _close),
+                Ui.Button("confirm-leave", Lang.T("Leave match", "Sair da partida"), leave, true)));
         }
 
         public void Victory(VisualElement panel, MatchState s, string note, params Button[] next)
         {
-            panel.Add(Ui.Text($"{s.Players[s.Winner].Name} wins", "title", "title--large"));
-            panel.Add(Ui.Text($"After {s.Round} rounds.", "body"));
+            panel.Add(Ui.Text((Lang.Pt ? $"{s.Players[s.Winner].Name} venceu" : $"{s.Players[s.Winner].Name} wins"), "title", "title--large"));
+            panel.Add(Ui.Text((Lang.Pt ? $"Após {s.Round} rondas." : $"After {s.Round} rounds."), "body"));
             VisualElement table = Ui.Box("facts");
             foreach (PlayerState p in s.Players.OrderByDescending(p => s.TotalPoints(p.Index)).ThenBy(p => p.Index))
             {
                 int hidden = s.TotalPoints(p.Index) - s.PublicPoints(p.Index);
-                VisualElement row = Fact(p.Name, s.TotalPoints(p.Index) + " points" + (hidden > 0 ? $", {hidden} from cards" : ""));
+                VisualElement row = Fact(p.Name, s.TotalPoints(p.Index) + Lang.T(" points", " pontos")
+                    + (hidden > 0 ? $", {hidden}" + Lang.T(" from cards", " em cartas") : ""));
                 row.Insert(0, Ui.Swatch(_theme.Teams[p.Index].Color));
                 row.AddToClassList("standing");
                 table.Add(row);
@@ -202,7 +214,7 @@ namespace Hexoria.UI.Match
                 if (confirm == null) return;
                 foreach (CardPick pick in picks) pick.Refresh();
                 confirm.SetEnabled(Total() == needed);
-                confirm.text = $"{verb} ({Total()} of {needed})";
+                confirm.text = $"{verb} ({Total()}{Lang.T(" of ", " de ")}{needed})";
                 if (fromHand) _hand.Raise(Picked());
             }
 
@@ -211,12 +223,13 @@ namespace Hexoria.UI.Match
             {
                 int resource = r;
                 row.Add(picks[r] = new CardPick($"{id}-{r}", _catalog.Resources[r],
-                    () => Total() >= needed ? picks[resource]?.Value ?? 0 : limit(resource), Refresh, $"{limit(r)} in {(fromHand ? "hand" : "bank")}"));
+                    () => Total() >= needed ? picks[resource]?.Value ?? 0 : limit(resource), Refresh,
+                    limit(r) + (fromHand ? Lang.T(" in hand", " na mão") : Lang.T(" in bank", " no banco"))));
             }
             panel.Add(row);
             confirm = Ui.Button("confirm-" + id, "", () => _submit(command(Picked())), true);
             VisualElement buttons = Ui.Row();
-            if (cancel != null) buttons.Add(Ui.Button("close-dialog", "Keep the card", cancel));
+            if (cancel != null) buttons.Add(Ui.Button("close-dialog", Lang.T("Keep the card", "Guardar a carta"), cancel));
             buttons.Add(confirm);
             panel.Add(buttons);
             if (fromHand) _hand.Connect(r => picks[r].Take());

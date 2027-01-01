@@ -7,7 +7,6 @@ import math
 
 from mathutils import Matrix, Vector
 
-import props
 from meshkit import TAU, TEAM, Kit, rng_for
 
 QUARTER = math.pi / 2
@@ -47,55 +46,51 @@ def rod(k, a, b, r0, r1, color, n=5, t0=0.3, t1=0.7):
     k.add_matrix(part, Matrix.Translation(a) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4())
 
 
-def gable_house(length, width, eave, ridge, wall, rng, overhang=0.012, courses=3, thick=0.014, ridge_color="wood_dark"):
-    """House body with its ridge along X and a shingled team-colour roof."""
+def tiled_roof(k, length, width, eave, rise, trim=TEAM):
+    """Three overlapping courses of fired clay and a rounded ridge above a painted fascia."""
+    k.box(length, width, .012, trim, z=eave-.012, t0=.55, t1=1)
+    for sign in (-1, 1):
+        for i, clay in enumerate(("clay", "clay2", "clay")):
+            y = sign * width / 2
+            y0, y1 = y * (3-i)/3, y * (2-i)/3
+            lo, hi = eave + rise*i/3, eave + rise*(i+1)/3
+            k.add(prism([(y0, lo), (y0, lo+.010), (y1, hi+.006), (y1, hi)],
+                        -length/2, length/2, clay, .66+.13*i))
+    rod(k, (-length/2, 0, eave+rise+.006), (length/2, 0, eave+rise+.006),
+        .009, .009, "clay2", 7, .8, .9)
+
+
+def cottage(length, width, eave, rise, rear_windows=True):
+    """Whitewashed walls with a coloured soco, shutters and a recessed timber door."""
     k = Kit()
-    hw, hl = width / 2, length / 2
-    k.add(prism([(-hw, 0), (hw, 0), (hw, eave), (0, ridge), (-hw, eave)], -hl, hl, wall, 0.6, end_t=0.8))
-    slope = (ridge - eave) / hw
-    out = hw + overhang
-    for s in (-1, 1):
-        foot, top = Vector((s * out, eave - slope * overhang)), Vector((0, ridge))
-        normal = Vector((s * (ridge - eave), hw)).normalized()
-        for i in range(courses):
-            a, b = foot.lerp(top, i / courses), foot.lerp(top, (i + 1) / courses)
-            # Each course is thicker at its lower edge, so the roof steps like shingles.
-            outline = [a, a + normal * thick, b + normal * thick * 0.35, b]
-            shade = 0.25 + 0.65 * i / max(1, courses - 1) + rng.uniform(-0.05, 0.05)
-            k.add(prism([tuple(p) for p in outline], -hl - overhang, hl + overhang, TEAM, shade, end_t=0.25))
-    cap = 0.007
-    k.add(prism([(-cap, ridge), (cap, ridge), (cap * 0.6, ridge + thick * 1.1), (-cap * 0.6, ridge + thick * 1.1)],
-                -hl - overhang - 0.004, hl + overhang + 0.004, ridge_color, 0.8))
+    x, y = length/2, width/2
+    k.add(prism([(-y, 0), (y, 0), (y, eave), (0, eave+rise), (-y, eave)], -x, x, "wool", .97))
+    k.box(length+.006, width+.006, .023, TEAM, t0=.5, t1=1)
+    tiled_roof(k, length+.020, width+.018, eave, rise)
+    k.box(.042, .009, .072, TEAM, y=-y, t0=.55, t1=.95)
+    k.box(.027, .012, .062, "wood_dark", y=-y, t0=.12, t1=.5)
+    for sign in (-1, 1):
+        for side in ((-1, 1) if rear_windows else (-1,)):
+            k.box(.033, .007, .034, TEAM, x=sign*x*.60, y=side*y, z=.039, t0=.65, t1=1)
+            k.box(.014, .009, .027, "slate_dark", x=sign*x*.60, y=side*y, z=.043)
+        k.box(.006, .030, .040, TEAM, x=sign*x, z=.039)
+        k.box(.009, .016, .029, "wood_dark", x=sign*x, z=.045)
     return k
 
 
-def window(k, x, y, z, rot, w=0.022, h=0.028):
-    """Lit window in a dark frame. rot = 0 faces -Y."""
-    part = Kit()
-    part.box(w + 0.010, 0.006, h + 0.010, "wood_dark", z=-0.005, t0=0.4, t1=0.7)
-    part.box(w, 0.010, h, "wheat", t0=0.7, t1=1.0)
-    k.add(part, x, y, z, rot)
-
-
-def door(k, x, y, z, rot, w=0.032, h=0.052, color="wood"):
-    part = Kit()
-    part.add(prism([(-w / 2 - 0.006, 0), (w / 2 + 0.006, 0), (w / 2 + 0.006, h * 0.75), (0, h + 0.008),
-                    (-w / 2 - 0.006, h * 0.75)], -0.004, 0.004, "wood_dark", 0.6), rot=-QUARTER)
-    part.add(prism([(-w / 2, 0), (w / 2, 0), (w / 2, h * 0.72), (0, h), (-w / 2, h * 0.72)], -0.007, 0.007, color, 0.6), rot=-QUARTER)
-    k.add(part, x, y, z, rot)
-
-
-def spire(k, n, r, z0, z1, x, y, rot=0.0, flare=1.35):
-    """Pointed team-colour roof with a flared skirt."""
-    mid = z0 + (z1 - z0) * 0.22
-    k.cone(n, r * flare, r * 0.86, z0, mid, TEAM, x=x, y=y, rot=rot, t0=0.35, t1=0.65, cap_bottom=True)
-    k.cone(n, r * 0.86, 0, mid, z1, TEAM, x=x, y=y, rot=rot, t0=0.65, t1=1.0)
+def chimney(k, x, y, z):
+    """Algarve chimney with an open lantern and a conical clay hat."""
+    k.box(.037, .037, .067, "wool", x=x, y=y, z=z, taper=.77, t0=.65, t1=1)
+    k.box(.042, .042, .008, "cream", x=x, y=y, z=z+.065)
+    for i in range(6):
+        a = TAU*i/6
+        k.cone(4, .005, .005, z+.073, z+.096, "wool", x=x+.015*math.cos(a), y=y+.015*math.sin(a))
+    k.cone(8, .025, .004, z+.096, z+.118, "clay2", x=x, y=y, cap_bottom=True)
 
 
 # --- player pieces ----------------------------------------------------------------------------------------------------
 def road(name):
-    """Runs along X. A paved way: two staggered rows of flagstones in the team colour between dark kerbs, and a pennant
-    that shows the owner where trees or mountains hide the paving."""
+    """Rossio-style calcada along X, with continuous team kerbs and a pennant."""
     rng, k = rng_for(name), Kit()
     length, half = 0.66, 0.076
     def ring(b, z):
@@ -104,23 +99,27 @@ def road(name):
                 (-x, y - c, z), (-x, -y + c, z)]
     k.rings([ring(0, 0), ring(0, 0.016), ring(0.006, 0.022)], "slate_dark", [0.0, 0.3, 0.5], cap_bottom=True)
 
-    def row(count, start, end, y, depth, height, color, shade, spread, gap, wobble=0.0):
-        """Stones of uneven length side by side along X."""
-        sizes = [rng.uniform(0.75, 1.25) for _ in range(count)]
-        unit = (end - start - gap * (count - 1)) / sum(sizes)
-        x = start
-        for size in sizes:
-            w = size * unit
-            block(k, w, depth, height + rng.uniform(-0.002, 0.002), color, x=x + w / 2, y=y, z=0.018,
-                  rot=rng.uniform(-wobble, wobble), t=shade + rng.uniform(-spread, spread))
-            x += w + gap
-
-    edge = length / 2
+    # Broad coloured edges read as a single route even at the six-player zoom.
     for side in (-1, 1):
-        row(7, -edge + 0.034, edge - 0.034, side * (half - 0.012), 0.017, 0.026, "slate", 0.55, 0.2, 0.004, 0.03)
-    # The joints of the two rows never meet, as a mason would lay them.
-    row(6, -edge + 0.016, edge - 0.016, -0.0268, 0.0500, 0.020, TEAM, 0.86, 0.13, 0.005)
-    row(7, -edge + 0.016, edge - 0.016, 0.0268, 0.0500, 0.020, TEAM, 0.86, 0.13, 0.005)
+        block(k, .608, .045, .029, TEAM, y=side*.052, z=.016, bevel=.003, t=1)
+    # Alternating limestone and basalt. Each strip shares its wave boundary with its neighbour.
+    count = 32
+    for i in range(count):
+        x0 = -.31 + i*.62/count
+        x1 = x0 + .62/count - .0009
+
+        def course(x):
+            offset = .013 * math.sin(x * TAU * 3 / .62)
+            return (-.030, offset-.010, offset+.010, .030)
+
+        left, right = course(x0), course(x1)
+        for j, stone in enumerate(("cream", "sheep_face", "cream")):
+            z = .039 + rng.uniform(-.0006, .0006)
+            outline = [(x0,left[j]), (x1,right[j]), (x1,right[j+1]), (x0,left[j+1])]
+            k.rings([[(x,y,h) for x,y in outline] for h in (.021,z)], stone,
+                    [.1, rng.uniform(.72, 1) if j != 1 else .08])
+    for side in (-1, 1):
+        block(k, .024, .100, .024, TEAM, x=side*.315, z=.018, bevel=.003, t=1)
     # Pennant on the far kerb
     x, y = 0.0, half - 0.010
     k.box(0.030, 0.026, 0.040, "slate", x=x, y=y, z=0.016, taper=0.8, t0=0.2, t1=0.9)
@@ -134,99 +133,56 @@ def road(name):
 
 
 def settlement(name):
-    rng, k = rng_for(name), Kit()
-    ground = 0.018
-    # Footing: one slab per part of the house and a small yard
-    block(k, 0.232, 0.146, ground, "stone", y=0.036, t=0.75)
-    block(k, 0.102, 0.112, ground - 0.001, "stone", x=0.040, y=-0.076, t=0.7)
-    block(k, 0.120, 0.090, ground - 0.004, "stone", x=-0.052, y=-0.070, rot=0.06, t=0.6)
-    # Main house, ridge along X
-    house = gable_house(0.205, 0.120, 0.085, 0.178, "cream", rng)
-    for x in (-0.1025, 0.1025):
-        for y in (-0.06, 0.06):
-            house.box(0.013, 0.013, 0.082, "wood", x=x, y=y)
-        house.box(0.008, 0.120, 0.010, "wood", x=x, z=0.080)
-        house.box(0.008, 0.010, 0.085, "wood", x=x, z=0.085)
-    house.box(0.212, 0.127, 0.016, "stone", t0=0.2, t1=0.6)
-    door(house, -0.052, -0.060, 0.012, 0)
-    window(house, -0.1025, -0.030, 0.038, -QUARTER)
-    window(house, 0.1025, 0.026, 0.038, QUARTER)
-    window(house, -0.05, 0.060, 0.038, math.pi)
-    window(house, 0.05, 0.060, 0.038, math.pi)
-    k.add(house, 0, 0.036, ground)
-    # Front wing, ridge along Y
-    wing = gable_house(0.110, 0.080, 0.070, 0.130, "cream", rng, overhang=0.010, courses=2)
-    for y in (-0.04, 0.04):
-        wing.box(0.012, 0.012, 0.068, "wood", x=-0.055, y=y)
-    wing.box(0.008, 0.080, 0.009, "wood", x=-0.055, z=0.066)
-    wing.box(0.114, 0.086, 0.016, "stone", t0=0.2, t1=0.6)
-    window(wing, -0.055, 0, 0.026, -QUARTER, 0.026, 0.028)
-    k.add(wing, 0.040, -0.064, ground, rot=QUARTER)
-    # Chimney on the back slope
-    k.box(0.034, 0.034, 0.135, "stone", x=-0.060, y=0.068, z=0.095, taper=0.86, t0=0.2, t1=0.9)
-    k.box(0.038, 0.038, 0.010, "slate_dark", x=-0.060, y=0.068, z=0.228, t0=0.3, t1=0.4)
-    k.add(props.log_pile(3, 0.055, 0.0095), -0.082, -0.080, ground - 0.004, rot=0.35)
-    k.add(props.barrel(), -0.023, -0.058, ground - 0.004, scale=0.55)
+    k = Kit()
+    block(k, .248, .214, .021, TEAM, t=1)
+    block(k, .215, .178, .008, "cream", z=.021, bevel=.003)
+    k.add(cottage(.186, .112, .106, .052), y=.018, z=.029)
+    chimney(k, -.061, .041, .132)
+    # A two-step doorstep and paired terracotta planters.
+    k.box(.061, .043, .008, "stone", y=-.060, z=.029)
+    for x in (-.075, .075):
+        k.cone(7, .012, .018, .029, .054, "clay2", x=x, y=-.063)
+        k.blob(.018, "leaf", x=x, y=-.063, z=.059)
+    return k
+
+
+def bell_tower():
+    k = Kit()
+    k.box(.101, .101, .228, "wool", t0=.72, t1=1)
+    k.box(.108, .108, .029, TEAM, t0=.65, t1=1)
+    k.box(.116, .116, .015, TEAM, z=.221, t0=.6, t1=1)
+    # Open belfry with four piers and a flared brass bell, visible from every side.
+    for i in range(4):
+        side = Kit()
+        side.box(.019, .019, .074, "wool", x=.041, y=-.041, z=.236)
+        side.box(.025, .006, .067, TEAM, y=-.051, z=.119)
+        side.box(.013, .008, .053, "slate_dark", y=-.052, z=.126)
+        for sign in (-1, 1):
+            arch = [(sign*.032, .277), (sign*.022, .296), (0, .303), (0, .311), (sign*.032, .311)]
+            side.add(prism(arch, .032, .050, "wool", .95), rot=-QUARTER)
+        k.add(side, rot=i*QUARTER)
+    k.cone(8, .028, .015, .253, .293, "bronze", t0=1, t1=.75, cap_bottom=True)
+    k.cone(8, .031, .026, .252, .260, "wheat", cap_bottom=True)
+    k.cone(6, .007, .007, .244, .313, "wood_dark")
+    k.box(.118, .118, .013, "cream", z=.310)
+    # Faceted, team-coloured cupola with a gilt finial.
+    for z, top, r, end in ((.323, .343, .063, .056), (.343, .371, .056, .035), (.371, .390, .035, .009)):
+        k.cone(8, r, end, z, top, TEAM, rot=TAU/16, t0=.62, t1=1)
+    k.blob(.012, "wheat", z=.397)
     return k
 
 
 def city(name):
-    rng, k = rng_for(name), Kit()
-    ground = 0.022
-    k.cone(12, 0.209, 0.202, 0, ground, "slate", rot=TAU / 24, t0=0.0, t1=0.6, cap_bottom=True)
-    # Curtain wall: eight sides, the gate faces -Y
-    def ring(r, z):
-        return [(r * math.cos(TAU * (i + 0.5) / 8), r * math.sin(TAU * (i + 0.5) / 8), z) for i in range(8)]
-    wall_top = 0.095
-    k.rings([ring(0.196, ground), ring(0.188, wall_top), ring(0.168, wall_top), ring(0.168, ground)], "sandstone",
-            [0.15, 0.7, 0.9, 0.3], cap_top=False)
-    k.face(ring(0.170, ground + 0.004), "stone", 0.5)
-    for i in range(8):
-        a = TAU * i / 8
-        side = Matrix.Rotation(a, 4, "Z")
-        for off in (-0.045, 0, 0.045):
-            if i == 6 and off == 0:
-                continue
-            merlon = Kit()
-            merlon.box(0.020, 0.023, 0.020, "sandstone", x=0.178 * math.cos(TAU / 16), y=off, t0=0.6, t1=1.0)
-            k.add_matrix(merlon, Matrix.Translation((0, 0, wall_top)) @ side)
-    # Gatehouse
-    k.box(0.082, 0.040, 0.112, "stone", y=-0.170, z=ground, t0=0.2, t1=0.9, taper=0.95)
-    door(k, 0, -0.1905, ground, 0, 0.040, 0.066, "wood")
-    for x in (-0.028, 0, 0.028):
-        k.box(0.017, 0.038, 0.016, "stone", x=x, y=-0.170, z=ground + 0.112, t0=0.7, t1=1.0)
-    # Great hall, ridge along X
-    hall = gable_house(0.170, 0.115, 0.125, 0.212, "cream", rng, ridge_color="bronze")
-    hall.box(0.176, 0.121, 0.055, "stone", t0=0.2, t1=0.7)
-    for x in (-0.085, 0.085):
-        for y in (-0.0575, 0.0575):
-            hall.box(0.013, 0.013, 0.122, "stone", x=x, y=y, t0=0.2, t1=0.8)
-    for x in (-0.052, 0, 0.052):
-        window(hall, x, -0.0575, 0.070, 0, 0.018, 0.034)
-        window(hall, x, 0.0575, 0.070, math.pi, 0.018, 0.034)
-    window(hall, 0.085, 0, 0.105, QUARTER, 0.024, 0.040)
-    k.add(hall, 0.050, -0.030, ground)
-    # Keep
-    kx, ky = -0.070, 0.055
-    k.cone(8, 0.072, 0.060, ground, 0.265, "stone", x=kx, y=ky, rot=TAU / 16, t0=0.1, t1=0.85)
-    k.cone(8, 0.060, 0.074, 0.265, 0.283, "stone", x=kx, y=ky, rot=TAU / 16, t0=0.4, t1=0.7)
-    k.cone(8, 0.074, 0.074, 0.283, 0.305, "stone", x=kx, y=ky, rot=TAU / 16, t0=0.7, t1=1.0)
-    spire(k, 8, 0.066, 0.303, 0.425, kx, ky, TAU / 16, flare=1.28)
-    k.cone(5, 0.009, 0.0, 0.415, 0.452, "bronze", x=kx, y=ky, t0=0.6, t1=1.0, cap_bottom=True)
-    for z in (0.120, 0.205):
-        window(k, kx, ky - 0.0625 + (z - 0.12) * 0.05, z, 0, 0.016, 0.032)
-    window(k, kx - 0.0610, ky, 0.200, -QUARTER, 0.016, 0.032)
-    # Round turret
-    tx, ty = 0.092, 0.092
-    k.cone(8, 0.046, 0.040, ground, 0.205, "sandstone", x=tx, y=ty, rot=TAU / 16, t0=0.1, t1=0.8)
-    spire(k, 8, 0.042, 0.203, 0.300, tx, ty, TAU / 16)
-    # Long banner down the keep's left front
-    banner = Kit()
-    banner.add(prism([(-0.019, 0.0), (0, 0.018), (0, 0.105), (-0.019, 0.105)], -0.003, 0.003, TEAM, 0.85), rot=-QUARTER)
-    banner.add(prism([(0.019, 0.0), (0, 0.018), (0, 0.105), (0.019, 0.105)], -0.003, 0.003, TEAM, 0.85), rot=-QUARTER)
-    banner.box(0.050, 0.010, 0.007, "bronze", z=0.103)
-    a = -3 * math.pi / 4
-    k.add(banner, kx + 0.0665 * math.cos(a), ky + 0.0665 * math.sin(a), 0.140, rot=a + QUARTER)
+    k = Kit()
+    k.cone(16, .209, .205, 0, .025, TEAM, t0=.48, t1=1, cap_bottom=True)
+    k.cone(16, .177, .174, .025, .031, "cream", t0=.55, t1=.94)
+    # Calçada diamonds across the public square.
+    for i in range(-2, 1):
+        k.box(.024, .024, .002, "slate_dark", x=i*.037, y=-.117, z=.031, rot=QUARTER/2)
+    k.add(bell_tower(), -.086, .054, .031)
+    k.add(cottage(.164, .100, .144, .045), .050, .062, .031)
+    k.add(cottage(.130, .086, .098, .039), .077, -.062, .031, rot=QUARTER)
+    k.add(cottage(.133, .081, .092, .039, rear_windows=False), -.066, -.046, .031, scale=.93)
     return k
 
 
@@ -236,66 +192,46 @@ def raider(name):
     k.cone(20, 0.098, 0.100, 0, 0.012, "wood_dark", t0=0.0, t1=0.3, cap_bottom=True)
     k.cone(20, 0.100, 0.094, 0.012, 0.020, "crimson", t0=0.5, t1=0.8)
     k.cone(20, 0.094, 0.090, 0.020, 0.028, "slate_dark", t0=0.1, t1=0.25)
-    # Cloak: a hunched, ragged bell
-    n = 12
-    def ring(rx, ry, cy, z, ragged=0.0):
-        out = []
-        for i in range(n):
-            a = TAU * i / n
-            d = ragged if i % 2 else 0.0
-            out.append((rx * (1 + d * 2.5) * math.cos(a), cy + ry * (1 + d * 2.5) * math.sin(a), z + d * 0.18))
-        return out
-    k.rings([ring(0.072, 0.066, 0.004, 0.027, 0.06), ring(0.058, 0.052, 0.006, 0.110), ring(0.056, 0.046, 0.002, 0.185),
-             ring(0.052, 0.040, -0.004, 0.245), ring(0.022, 0.020, 0.006, 0.278)], "sheep_face", [0.0, 0.2, 0.3, 0.4, 0.5])
-    # Mantle over the shoulders, with a torn hem
-    k.rings([ring(0.070, 0.055, -0.004, 0.196, 0.10), ring(0.060, 0.047, -0.004, 0.246), ring(0.024, 0.022, 0.006, 0.280)],
-            "crimson", [0.05, 0.45, 0.6], cap_bottom=True)
-    # Hood: lofted from the face opening to a drooping point behind
-    def cowl(w, h, y, z, lean=0.0):
-        return [(px * w, y + lean * pz, z + pz * h) for px, pz in
-                ((-0.55, -0.9), (0.55, -0.9), (1.0, -0.1), (0.72, 0.62), (0, 1.05), (-0.72, 0.62), (-1.0, -0.1))]
-    loops = [cowl(0.027, 0.034, -0.026, 0.312, 0.016), cowl(0.037, 0.045, -0.050, 0.312, 0.018), cowl(0.043, 0.053, -0.006, 0.319, 0.004),
-             cowl(0.032, 0.038, 0.032, 0.310), cowl(0.011, 0.012, 0.064, 0.286)]
-    shades = [0.0, 0.9, 0.65, 0.4, 0.2]
-    for a in range(4):
-        for i in range(7):
-            j = (i + 1) % 7
-            k.face([loops[a][j], loops[a][i], loops[a + 1][i], loops[a + 1][j]], "sheep_face",
-                   [shades[a], shades[a], shades[a + 1], shades[a + 1]])
-    k.face(loops[0], "sheep_face", 0.0)
-    k.face(loops[-1][::-1], "sheep_face", 0.2)
-    for s in (-1, 1):
-        k.box(0.015, 0.010, 0.0055, "wheat", x=s * 0.012, y=-0.027, z=0.309, t0=0.9, t1=1.0, tilt=Matrix.Rotation(-s * 0.4, 4, "Y"))
-    # Spear and pennant
-    foot, tip = Vector((0.076, -0.030, 0.026)), Vector((0.082, -0.022, 0.392))
-    hand = foot.lerp(tip, 0.50)
-    rod(k, foot, tip, 0.0060, 0.0055, "wood", n=6)
-    rod(k, tip - Vector((0, 0, 0.012)), tip + Vector((0, 0, 0.006)), 0.010, 0.010, "bronze", n=6)
-    blade = Kit()
-    blade.cone(4, 0.006, 0.017, 0.0, 0.018, "ore", t0=0.4, t1=0.8, cap_bottom=True)
-    blade.cone(4, 0.017, 0, 0.018, 0.056, "ore", t0=0.8, t1=1.0)
-    k.add_matrix(blade, Matrix.Translation(tip + Vector((0, 0, 0.004))) @ Matrix.Diagonal((1, 0.45, 1, 1)))
-    px, py = tip.x, tip.y
-    strips = [[(0.0, 0.372), (0.062, 0.360), (0.050, 0.346), (0.0, 0.345)], [(0.0, 0.345), (0.050, 0.346), (0.072, 0.330), (0.0, 0.322)],
-              [(0.0, 0.322), (0.044, 0.327), (0.034, 0.306), (0.0, 0.300)]]
-    for s, t in zip(strips, (0.95, 0.75, 0.6)):
-        k.add(prism([(-x, z) for x, z in s], -0.0025, 0.0025, "crimson", t), px, py, 0, rot=QUARTER)
-    # Arms
-    for s, h in ((1, hand), (-1, Vector((-0.074, -0.052, 0.178)))):
-        shoulder = Vector((s * 0.040, -0.008, 0.236))
-        rod(k, shoulder, h, 0.017, 0.021, "sheep_face", n=6, t0=0.6, t1=0.3)
-        k.blob(0.0125, "wood_dark", h.x, h.y, h.z, subdiv=1)
-    # Curved blade, held low on the other side
-    grip = Vector((-0.074, -0.052, 0.178))
-    sabre = Kit()
-    outer = [(0.012, 0.0), (0.030, 0.032), (0.036, 0.066), (0.026, 0.104), (0.0, 0.136)]
-    inner = [(-0.006, 0.004), (0.008, 0.036), (0.012, 0.066), (0.010, 0.094)]
-    for i in range(3):
-        sabre.add(prism([outer[i], outer[i + 1], inner[i + 1], inner[i]], -0.003, 0.003, "ore", 0.75 + 0.08 * i))
-    sabre.add(prism([outer[3], outer[4], inner[3]], -0.003, 0.003, "ore", 1.0))
-    sabre.box(0.012, 0.034, 0.008, "bronze", y=0.003, z=-0.004)
-    k.add_matrix(sabre, Matrix.Translation(grip + Vector((0, 0, -0.010))) @ Matrix.Rotation(-QUARTER, 4, "Z")
-                 @ Matrix.Rotation(math.radians(155), 4, "X"))
+    # A highwayman in a pleated shepherd's cape, facing the board camera.
+    def fold(radius, z, depth, lean):
+        return [(radius * (1 if i%2 else .86) * math.cos(i*TAU/16),
+                 lean + depth * (1 if i%2 else .86) * math.sin(i*TAU/16), z) for i in range(16)]
+
+    k.rings([fold(.092,.028,.080,.012), fold(.088,.046,.078,.012),
+             fold(.062,.194,.058,.004), fold(.077,.244,.056,0), fold(.034,.278,.032,0)],
+            "sheep_face", [.12,.65,.16,.93,.35], colors=["wood_dark","sheep_face","sheep_face","sheep_face"])
+    # Red kerchief and loose tails over the charcoal cape.
+    k.cone(10,.064,.043,.245,.288,"crimson", y=-.006, t0=.45,t1=1)
+    for x,z in ((-.045,.148),(-.012,.179)):
+        k.add(prism([(-.018,.26),(.018,.26),(x,z)],-.005,.005,"crimson",.91), y=-.061,rot=-QUARTER)
+    k.blob(.016,"bronze",y=-.069,z=.25)
+    k.cone(10,.043,.048,.278,.364,"wood_dark",y=-.007)
+    k.cone(10,.045,.049,.283,.306,"crimson",y=-.009,t0=.55,t1=1)
+    for side in (-1,1):
+        k.box(.016,.011,.007,"cream",x=side*.018,y=-.052,z=.316,
+              tilt=Matrix.Rotation(-side*.2,4,"Y"))
+
+    # Wide felt brim, scarlet ribbon and brass buckle, visible even from above.
+    hat = Kit()
+    hat.cone(16,.108,.11,0,.009,"sheep_face",t0=.12,t1=.78,cap_bottom=True)
+    hat.cone(16,.11,.105,.009,.014,"wood_dark",t0=.55,t1=.86)
+    hat.cone(12,.065,.052,.014,.078,"sheep_face",t0=.22,t1=.93)
+    hat.cone(12,.067,.062,.015,.037,"crimson",t0=.7,t1=1)
+    hat.box(.026,.01,.019,"bronze",y=-.062,z=.016)
+    hat.box(.014,.007,.009,"wood_dark",y=-.067,z=.021)
+    k.add_matrix(hat, Matrix.Translation((0,-.006,.352)) @ Matrix.Rotation(-.105,4,"Y")
+                 @ Matrix.Rotation(-.37,4,"X"))
+
+    # Walking staff and a tied purse instead of military equipment.
+    for side in (-1,1):
+        hand = (side*.087,-.062,.204 if side == 1 else .184)
+        rod(k,(side*.048,0,.235),hand,.023,.019,"sheep_face",6)
+        k.blob(.019,"wood_dark",*hand)
+    rod(k,(.074,-.052,.024),(.096,-.068,.3),.009,.008,"wood",7)
+    k.blob(.014,"bronze",.096,-.068,.3)
+    k.blob(.049,"hay",-.087,-.061,.119,rng=rng,jitter=.06,subdiv=2,squash=(.93,.84,1.08))
+    k.cone(8,.022,.035,.157,.186,"hay",x=-.087,y=-.061,t0=.3,t1=.99)
+    k.cone(8,.028,.028,.158,.167,"wood_dark",x=-.087,y=-.061)
     return k
 
 

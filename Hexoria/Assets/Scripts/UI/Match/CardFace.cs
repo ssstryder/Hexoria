@@ -1,10 +1,12 @@
+using Hexoria.Core.Match;
 using Hexoria.Data;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Hexoria.UI.Match
 {
-    /// <summary>One playing card, face up or face down. The picture is the whole card: nothing is drawn over it but a chosen amount. The size comes from a style class, so every place shows the same card.</summary>
+    /// <summary>One card. The painted development cards have English titles and Portuguese rules.
+    /// The HUD language selects which part to cover, including on cards already in the hand.</summary>
     internal sealed class CardFace : VisualElement
     {
         public const string Small = "cardface--small", Large = "cardface--large", Tiny = "cardface--tiny";
@@ -26,6 +28,18 @@ namespace Hexoria.UI.Match
         {
             var face = new CardFace(card.Art, size);
             face.AddToClassList("cardface--development");
+            string rule = card.Effect switch
+            {
+                CardEffect.MoveRaider => "Move the raider.\nSteal 1 resource from\na player on that tile.",
+                CardEffect.FreeRoads => "Build two roads\nfor free.",
+                CardEffect.TakeFromBank => "Take any two\nresources from\nthe bank.",
+                CardEffect.LevyResource => "Choose a resource.\nEach rival gives you\nup to two of it.",
+                CardEffect.VictoryPoints => "Worth 1\nvictory point.",
+                _ => card.Description
+            };
+            face.AddText(rule, "cardface-rule");
+            face.AddText(Lang.PortugueseName(card.DisplayName).ToUpperInvariant(), "cardface-title");
+            face.EnableInClassList("cardface--point", card.Effect == CardEffect.VictoryPoints);
             return face;
         }
 

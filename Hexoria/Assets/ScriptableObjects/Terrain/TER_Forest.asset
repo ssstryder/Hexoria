@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Hexoria.Data::Hexoria.Data.TerrainDefinition
   id: forest
   displayName: Forest
-  description: Old pines, close-grown and quick to return after felling.
+  description: Stone pines shade the timber stacks along the coast.
   resource: {fileID: 11400000, guid: 0217bfd453ba94e7bad33098599cfe50, type: 2}
   tilePrefabs:
   - {fileID: 1060032657175676110, guid: b48eb7e5f946c4cdda29cb0c28c43212, type: 3}

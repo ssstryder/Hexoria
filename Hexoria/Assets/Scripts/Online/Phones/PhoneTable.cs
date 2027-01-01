@@ -37,9 +37,17 @@ namespace Hexoria.Online.Phones
         private sealed class Phone
         {
             public string Name, Token;
+            public string Claim;
+            public float Deadline;
+            public bool Approved;
+            public void CancelClaim()
+            {
+                Claim = null;
+                Approved = false;
+            }
             public PhoneStream Stream;
             public float Seen;
-            public string[] News = Array.Empty<string>();
+            public PhoneNews[] News = Array.Empty<PhoneNews>();
             public int NewsId;
             public PhoneView Shown;
         }
@@ -50,6 +58,16 @@ namespace Hexoria.Online.Phones
         private string _key;
         private bool _dirty;
         private string _presence = "";
+        private LocalMatchStore _store;
+        private bool _newMatch;
+        private LocalMatchStore Store => _store ??= new LocalMatchStore(Application.persistentDataPath, new CatalogRoomContent(board.Catalog).Fingerprint);
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        public void UseTestFolder(string folder) => _store = new LocalMatchStore(folder, new CatalogRoomContent(board.Catalog).Fingerprint);
+#endif
+        public bool CanResume => IsOpen && !match.IsRunning && Store.Exists;
+        public bool SaveFailed { get; private set; }
+        public bool Recovered { get; private set; }
+        public bool Resumed { get; private set; }
 
         /// <summary>Somebody came or went, or the table opened or closed.</summary>
         public event Action Changed;
@@ -78,6 +96,8 @@ namespace Hexoria.Online.Phones
 
         private void OnEnable()
         {
+            match.Applied += OnApplied;
+            match.Left += MarkLobby;
             presenter.Restarted += MarkDirty;
             presenter.Presented += OnPresented;
             presenter.BusyChanged += MarkDirty;
@@ -85,6 +105,8 @@ namespace Hexoria.Online.Phones
 
         private void OnDisable()
         {
+            match.Applied -= OnApplied;
+            match.Left -= MarkLobby;
             presenter.Restarted -= MarkDirty;
             presenter.Presented -= OnPresented;
             presenter.BusyChanged -= MarkDirty;
@@ -93,6 +115,23 @@ namespace Hexoria.Online.Phones
 
         private void MarkDirty() => _dirty = true;
 
+        private void MarkLobby()
+        {
+            foreach (Phone phone in _phones) phone.CancelClaim();
+            if (IsOpen) Announce();
+        }
+
+        private void OnApplied(IReadOnlyList<MatchEvent> events)
+        {
+            if (IsPlaying) SaveMove();
+        }
+
+        private void SaveMove()
+        {
+            SaveFailed = !Store.Save(match.State, _newMatch);
+            if (!SaveFailed) _newMatch = false;
+        }
+
         // --- opening and closing -------------------------------------------------------------------------------------
 
         /// <summary>Where to listen. Tests and tools stay inside this computer.</summary>
@@ -100,7 +139,7 @@ namespace Hexoria.Online.Phones
 
         public void Open()
         {
-            if (IsOpen) return;
+            if (IsOpen || !OnlineSession.NativeNetworkingAvailable) return;
             Problem = "";
             IPAddress listenOn = IPAddress.Parse(ListenAddress);
             bool everywhere = listenOn.Equals(IPAddress.Any);
@@ -117,10 +156,15 @@ namespace Hexoria.Online.Phones
             }
             if (_server != null)
             {
-                _key = Secret(5);
-                Address = $"http://{address}:{_server.Port}/?k={_key}";
+                Invite(address);
             }
             Changed?.Invoke();
+        }
+
+        private void Invite(string address)
+        {
+            _key = Secret(5);
+            Address = $"http://{address}:{_server.Port}/?k={_key}";
         }
 
         /// <summary>Sends every phone away. A match played from them ends.</summary>
@@ -168,10 +212,42 @@ namespace Hexoria.Online.Phones
             if (board.Preset.PlayerCount != _phones.Count) board.Load(board.FindPreset(_phones.Count), (uint)board.Board.Seed);
             foreach (Phone phone in _phones)
             {
-                phone.News = Array.Empty<string>();
+                phone.News = Array.Empty<PhoneNews>();
                 phone.Shown = null;
             }
+            Problem = "";
+            Recovered = Resumed = false;
+            _newMatch = true;
             match.BeginOnTable(_phones.Select(p => p.Name).ToList());
+            SaveMove();
+            Announce();
+        }
+
+        public void ResumeMatch()
+        {
+            if (!CanResume) return;
+            var content = new CatalogRoomContent(board.Catalog);
+            MatchState state = Store.Load(content.Board, content.Rules, out bool recovered);
+            if (state == null)
+            {
+                Problem = "The saved match is unreadable or belongs to a different version.";
+                Changed?.Invoke();
+                return;
+            }
+
+            board.Load(board.FindPreset(state.Players.Count), (uint)state.Board.Seed);
+            // A lobby name alone must never silently grant access to a saved hand.
+            foreach (Phone phone in _phones) phone.Stream?.Close();
+            _phones.Clear();
+            Invite(new Uri(Address).Host);
+            foreach (PlayerState player in state.Players)
+                _phones.Add(new Phone { Name = player.Name, Seen = float.NegativeInfinity });
+            Problem = "";
+            _newMatch = SaveFailed = false;
+            Resumed = true;
+            Recovered = recovered;
+            match.ResumeOnTable(state);
+            Announce();
         }
 
         public void Remove(int seat)
@@ -202,6 +278,12 @@ namespace Hexoria.Online.Phones
         private void Update()
         {
             if (!IsOpen) return;
+            foreach (Phone phone in _phones)
+                if (phone.Claim != null && Time.realtimeSinceStartup >= phone.Deadline)
+                {
+                    phone.CancelClaim();
+                    Changed?.Invoke();
+                }
             while (_server.TryTake(out PhoneRequest request)) Handle(request);
             if (!match.IsRunning && _phones.RemoveAll(p => Time.realtimeSinceStartup - p.Seen > releaseSeconds) > 0) Announce();
             string presence = string.Concat(Enumerable.Range(0, _phones.Count).Select(i => IsAway(i) ? "-" : "+"));
@@ -221,7 +303,7 @@ namespace Hexoria.Online.Phones
 
         private void Handle(PhoneRequest request)
         {
-            if (request.Path == "/join")
+            if (request.Path == "/join" || request.Path == "/claim")
             {
                 Join(request);
                 return;
@@ -231,6 +313,11 @@ namespace Hexoria.Online.Phones
             {
                 request.Answer(403);
                 return;
+            }
+            if (phone.Claim != null)
+            {
+                phone.CancelClaim(); // The original device is still connected.
+                Changed?.Invoke();
             }
             phone.Seen = Time.realtimeSinceStartup;
             switch (request.Path)
@@ -257,7 +344,19 @@ namespace Hexoria.Online.Phones
             }
         }
 
-        /// <summary>A new player, or during a match somebody who takes over a seat whose phone is gone.</summary>
+        // A public comparison code identifies a request, never a credential.
+        public int PendingSeat => IsPlaying ? _phones.FindIndex(p => p.Claim != null && !p.Approved) : -1;
+        public string Comparison(int seat) => _phones[seat].Claim?.Substring(0, 6).ToUpperInvariant();
+
+        public void Decide(int seat, string comparison, bool allow)
+        {
+            if (seat < 0 || seat != PendingSeat || Comparison(seat) != comparison) return;
+            Phone phone = _phones[seat];
+            if (allow && Time.realtimeSinceStartup < phone.Deadline) phone.Approved = true;
+            else phone.CancelClaim();
+            Changed?.Invoke();
+        }
+
         private void Join(PhoneRequest request)
         {
             if (request.Key != _key)
@@ -266,19 +365,38 @@ namespace Hexoria.Online.Phones
                 return;
             }
             Phone phone;
-            if (match.IsRunning)
+            if (request.Path == "/claim")
             {
-                phone = _phones.Find(p => p.Name == request.Body && Time.realtimeSinceStartup - p.Seen > releaseSeconds);
-                if (phone == null || !IsPlaying)
+                phone = _phones.Find(p => p.Claim != null && p.Claim == request.Token);
+                if (!IsPlaying || phone == null || Time.realtimeSinceStartup >= phone.Deadline ||
+                    Time.realtimeSinceStartup - phone.Seen <= releaseSeconds)
                 {
-                    string[] free = !IsPlaying ? Array.Empty<string>()
-                        : _phones.Where(p => Time.realtimeSinceStartup - p.Seen > releaseSeconds).Select(p => p.Name).ToArray();
-                    request.Answer(409, free.Length == 0 ? "The match has started. Wait for the next one."
-                        : "The match has started. To take over a seat, enter its name: " + string.Join(", ", free));
+                    request.Answer(409, "Request declined or expired. Try again.");
                     return;
                 }
+                if (!phone.Approved)
+                {
+                    request.Answer(202);
+                    return;
+                }
+                phone.CancelClaim();
                 phone.Stream?.Close();
                 phone.Stream = null;
+            }
+            else if (match.IsRunning)
+            {
+                phone = _phones.Find(p => p.Name == request.Body.Trim());
+                if (!IsPlaying || phone == null || phone.Claim != null ||
+                    Time.realtimeSinceStartup - phone.Seen <= releaseSeconds)
+                {
+                    request.Answer(409, "Seat unavailable. Check your name or wait 30 seconds and try again.");
+                    return;
+                }
+                phone.Claim = Secret(20);
+                phone.Deadline = Time.realtimeSinceStartup + 60f;
+                request.Answer(202, phone.Claim);
+                Changed?.Invoke();
+                return;
             }
             else
             {
@@ -298,11 +416,22 @@ namespace Hexoria.Online.Phones
         private string FreeName(string wanted)
         {
             string name = new string(wanted.Where(c => !char.IsControl(c)).ToArray()).Trim();
-            if (name.Length > LongestName) name = name.Substring(0, LongestName).Trim();
+            if (name.Length > LongestName) name = Shorten(name, LongestName);
             if (name.Length == 0) name = $"Player {_phones.Count + 1}";
             string unique = name;
-            for (int n = 2; _phones.Any(p => p.Name == unique); n++) unique = $"{name} {n}";
+            for (int n = 2; _phones.Any(p => p.Name == unique); n++)
+            {
+                string suffix = " " + n;
+                unique = Shorten(name, LongestName - suffix.Length) + suffix;
+            }
             return unique;
+        }
+
+        private static string Shorten(string name, int limit)
+        {
+            int length = Math.Min(name.Length, limit);
+            if (length > 0 && char.IsHighSurrogate(name[length - 1])) length--;
+            return name.Substring(0, length).TrimEnd();
         }
 
         private void Act(PhoneRequest request, int seat)
@@ -340,7 +469,7 @@ namespace Hexoria.Online.Phones
             if (!IsPlaying) return;
             for (int i = 0; i < _phones.Count; i++)
             {
-                List<string> lines = PhoneNews.For(i, events, match.State, board.Catalog);
+                List<PhoneNews> lines = PhoneNews.For(i, events, match.State, board.Catalog);
                 if (lines.Count == 0) continue;
                 _phones[i].News = lines.ToArray();
                 _phones[i].NewsId++;

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Hexoria.Data;
 using UnityEngine;
 
 namespace Hexoria.Presentation.Settings
@@ -25,6 +26,7 @@ namespace Hexoria.Presentation.Settings
             Save();
             _file = path;
             Values = Read(path);
+            Lang.Set(Values.Language);
             Changed?.Invoke();
         }
 
@@ -33,6 +35,7 @@ namespace Hexoria.Presentation.Settings
             change(Values);
             Values.Repair();
             _saveAt = Time.realtimeSinceStartup + SaveDelay;
+            Lang.Set(Values.Language);
             Changed?.Invoke();
         }
 

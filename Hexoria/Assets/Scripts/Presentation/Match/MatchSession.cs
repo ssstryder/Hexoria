@@ -25,6 +25,8 @@ namespace Hexoria.Presentation.Match
         private MatchEngine _engine;
         private Action<MatchCommand> _ask;
         private bool _held;
+        private ComputerPlayer[] _bots;
+        public bool IsSolo => _bots != null;
 
         public event Action Started;
         public event Action Left;
@@ -68,13 +70,32 @@ namespace Hexoria.Presentation.Match
         /// <summary>The same match, but the commands come from the phones.</summary>
         public void BeginOnTable(IReadOnlyList<string> names, IRandomSource random = null) => Begin(names, random, Table);
 
-        private void Begin(IReadOnlyList<string> names, IRandomSource random, int seat)
+        public void ResumeOnTable(MatchState state)
+        {
+            var engine = new MatchEngine(state, new SecureRandomSource());
+            Clear();
+            LocalSeat = Table;
+            _engine = engine;
+            State = state;
+            Started?.Invoke();
+        }
+
+        public void BeginSolo(IReadOnlyList<string> names, BotDifficulty difficulty, IRandomSource random = null)
+            => Begin(names, random, 0, difficulty);
+
+        private void Begin(IReadOnlyList<string> names, IRandomSource random, int seat, BotDifficulty? difficulty = null)
         {
             Clear();
             LocalSeat = seat;
             MatchRules rules = board.Catalog.MatchRules.Build(board.Catalog, names.Count);
             _engine = new MatchEngine(board.Board, rules, names, random ?? new SecureRandomSource());
-            State = _engine.State;
+            if (difficulty.HasValue)
+            {
+                _bots = new ComputerPlayer[names.Count];
+                for (int i = 1; i < names.Count; i++)
+                    _bots[i] = new ComputerPlayer(board.Board.Seed + (ulong)i, difficulty.Value);
+            }
+            State = IsSolo ? MatchView.For(_engine.State, LocalSeat) : _engine.State;
             Started?.Invoke();
         }
 
@@ -115,7 +136,29 @@ namespace Hexoria.Presentation.Match
                 _ask(command);
                 return;
             }
+            if (IsSolo && command.Player != LocalSeat) return;
+            Execute(command);
+        }
+
+        public void StepComputer()
+        {
+            if (!IsSolo || Held || State.Phase == MatchPhase.Finished) return;
+            int actor = _engine.State.SeatToAct;
+            if (actor == LocalSeat) return;
+            MatchCommand move = _bots[actor].Next(MatchView.For(_engine.State, actor));
+            if (move == null || move.Player != actor) throw new InvalidOperationException("Invalid computer turn.");
+            Execute(move);
+        }
+
+        private void Execute(MatchCommand command)
+        {
             CommandResult result = _engine.Execute(command);
+            if (IsSolo && result.Accepted)
+            {
+                State = MatchView.For(_engine.State, LocalSeat);
+                Applied?.Invoke(MatchView.Filter(result.Events, LocalSeat));
+                return;
+            }
             if (result.Accepted) Applied?.Invoke(result.Events);
             else Refused?.Invoke(result.Refusal);
         }
@@ -141,6 +184,7 @@ namespace Hexoria.Presentation.Match
         private void Clear()
         {
             _engine = null;
+            _bots = null;
             _ask = null;
             _updates.Clear();
             State = null;

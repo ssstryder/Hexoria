@@ -36,6 +36,7 @@ namespace Hexoria.Tests
         private HttpClient _http;
         private CancellationTokenSource _stop;
         private PhoneTable _phones;
+        private string _saveFolder;
         private MatchSession _match;
         private VisualElement _hud;
         private int _vSync, _status;
@@ -50,12 +51,15 @@ namespace Hexoria.Tests
             QualitySettings.vSyncCount = 0;
             TestScene.PastTheMenu();
             _phones = UnityEngine.Object.FindAnyObjectByType<PhoneTable>();
+            _saveFolder = Path.Combine(Application.temporaryCachePath, "phone-test-" + Guid.NewGuid().ToString("N"));
+            _phones.UseTestFolder(_saveFolder);
             _match = UnityEngine.Object.FindAnyObjectByType<MatchSession>();
             _hud = UnityEngine.Object.FindAnyObjectByType<UIDocument>().rootVisualElement;
             UnityEngine.Object.FindAnyObjectByType<MatchPresenter>().Instant = true;
             UnityEngine.Object.FindAnyObjectByType<BoardAssembly>().Instant = true;
             _phones.ListenAddress = "127.0.0.1";
-            _http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+            // Each simulated phone keeps an event stream open alongside short commands.
+            _http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
             _stop = new CancellationTokenSource();
             Press("tab-phones");
             Assert.That(_phones.IsOpen, _phones.Problem);
@@ -67,6 +71,7 @@ namespace Hexoria.Tests
             QualitySettings.vSyncCount = _vSync;
             _stop.Cancel();
             _phones.Close();
+            if (Directory.Exists(_saveFolder)) Directory.Delete(_saveFolder, true);
             _http.Dispose();
             _guests.Clear();
             yield return null;
@@ -100,6 +105,7 @@ namespace Hexoria.Tests
         /// <summary>Leaves the answer in _status and _text.</summary>
         private IEnumerator Post(string path, string body, string token = "")
         {
+            System.Net.ServicePointManager.FindServicePoint(new Uri(Root)).ConnectionLimit = 24;
             var message = new HttpRequestMessage(HttpMethod.Post, Root + path) { Content = new StringContent(body) };
             if (token.Length > 0) message.Headers.Add("X-Token", token);
             Task<(int, string)> task = Task.Run(async () =>
@@ -107,7 +113,7 @@ namespace Hexoria.Tests
                 HttpResponseMessage answer = await _http.SendAsync(message);
                 return ((int)answer.StatusCode, await answer.Content.ReadAsStringAsync());
             });
-            yield return Until(() => task.IsCompleted, path);
+            yield return Until(() => task.IsCompleted, path.Split('?')[0]);
             (_status, _text) = task.Result;
         }
 
@@ -257,6 +263,74 @@ namespace Hexoria.Tests
             Assert.That(PhoneCommands.Read("roll", 3, 5).Player, Is.EqualTo(3));
         }
 
+        [UnityTest]
+        public IEnumerator ResumeRebuildsTheTableAndRequiresFreshInvitations()
+        {
+            yield return StartWith("Rita", "Bruno", "Clara");
+            string oldKey = Key, oldToken = _guests[0].Token;
+            _match.Submit(new ScriptedPlayer(5).Next(_match.State));
+            Assert.That(_match.State.Version, Is.GreaterThan(0));
+            byte[] expected = MatchSnapshot.Write(_match.State);
+            _phones.Close();
+            _phones.UseTestFolder(_saveFolder);
+            UnityEngine.Object.FindAnyObjectByType<BoardSession>().NewMap();
+            Press("tab-phones");
+            Press("resume-phones");
+            Assert.That(MatchSnapshot.Write(_match.State), Is.EqualTo(expected));
+            Assert.That(_phones.Recovered, Is.False);
+            yield return Post("/here", "", oldToken);
+            Assert.That(_status, Is.EqualTo(403));
+            yield return Post("/join?k=" + oldKey, "Clara");
+            Assert.That(_status, Is.EqualTo(403));
+            yield return Post("/join?k=" + Key, "Clara");
+            Assert.That(_status, Is.EqualTo(202));
+            string claim = _text;
+            Assert.That(_phones.PendingSeat, Is.EqualTo(2));
+            yield return Post("/here", "", claim);
+            Assert.That(_status, Is.EqualTo(403));
+            yield return Post("/claim?k=" + Key, "", claim);
+            Assert.That(_status, Is.EqualTo(202));
+            Press("deny-phone");
+            yield return Post("/claim?k=" + Key, "", claim);
+            Assert.That(_status, Is.EqualTo(409));
+            yield return Post("/join?k=" + Key, "Clara");
+            Assert.That(_status, Is.EqualTo(202));
+            string fresh = _text;
+            Assert.That(fresh, Is.Not.EqualTo(claim));
+            string comparison = _phones.Comparison(2);
+            Assert.That(comparison, Is.EqualTo(fresh.Substring(0, 6).ToUpperInvariant()));
+            Press("approve-phone");
+            yield return Post("/claim?k=" + Key, "", comparison);
+            Assert.That(_status, Is.EqualTo(409));
+            yield return Post("/claim?k=" + Key, "", fresh);
+            Assert.That(_status, Is.EqualTo(200));
+            var returned = new Phone { Token = _text };
+            _guests.Add(returned);
+            Listen(returned);
+            yield return Until(() => returned.Latest != null, "approved seat");
+            yield return Post("/claim?k=" + Key, "", fresh);
+            Assert.That(_status, Is.EqualTo(409));
+            Assert.That(_guests.Last().View.me, Is.EqualTo(2));
+            yield return Post("/join?k=" + Key, "Clara");
+            Assert.That(_status, Is.EqualTo(409));
+        }
+
+        [UnityTest]
+        public IEnumerator DamagedSaveFallsBackAndReplacementNeedsConfirmation()
+        {
+            yield return StartWith("Rita", "Bruno");
+            byte[] initial = MatchSnapshot.Write(_match.State);
+            _match.Submit(new ScriptedPlayer(5).Next(_match.State));
+            _match.Leave();
+            Press("start-phones");
+            Press("cancel-replace");
+            Assert.That(_match.IsRunning, Is.False);
+            File.WriteAllBytes(Path.Combine(_saveFolder, "local.bin"), new byte[] { 1 });
+            Press("resume-phones");
+            Assert.That(_phones.Recovered);
+            Assert.That(MatchSnapshot.Write(_match.State), Is.EqualTo(initial));
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator AMatchIsPlayedToTheEndFromPhones()
         {
@@ -309,6 +383,7 @@ namespace Hexoria.Tests
             Assert.That(_hud.Q<Label>(className: "title--large").text, Does.Contain("wins"));
 
             _match.Leave();
+            Assert.That(_phones.CanResume, Is.False, "a completed match must not be resumable");
             yield return Until(() => _guests.All(g => g.View.stage == "lobby"), "everyone back at the table");
             Assert.That(_phones.Count, Is.EqualTo(3));
         }
@@ -330,9 +405,21 @@ namespace Hexoria.Tests
             yield return new WaitForSecondsRealtime(1f);
             yield return Post("/join?k=" + Key, "Stranger");
             Assert.That(_status, Is.EqualTo(409));
-            Assert.That(_text, Does.Contain(name), "it says which seat is free");
+            Assert.That(_text, Does.Not.Contain(name), "no list of seats is disclosed");
             _phones.awaySeconds = 12f;
             yield return Post("/join?k=" + Key, name);
+            Assert.That(_status, Is.EqualTo(202));
+            string pending = _text;
+            yield return Post("/here", "", old);
+            Assert.That(_status, Is.EqualTo(200));
+            yield return Post("/claim?k=" + Key, "", pending);
+            Assert.That(_status, Is.EqualTo(409), "an active phone cancels a pending takeover");
+            yield return new WaitForSecondsRealtime(1.1f);
+            yield return Post("/join?k=" + Key, name);
+            Assert.That(_status, Is.EqualTo(202));
+            string fresh = _text;
+            Press("approve-phone");
+            yield return Post("/claim?k=" + Key, "", fresh);
             Assert.That(_status, Is.EqualTo(200), _text);
             string token = _text;
             yield return Post("/here", "", old);

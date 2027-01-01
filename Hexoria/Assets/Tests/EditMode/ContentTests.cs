@@ -21,6 +21,18 @@ namespace Hexoria.Tests
         private static BoardPreset Preset(int players) => Catalog.BoardPresets.Single(p => p.PlayerCount == players);
 
         [Test]
+        public void PortugueseCoversTheBaseCatalogue()
+        {
+            var texts = Catalog.BoardPresets.Select(p => p.DisplayName)
+                .Concat(Catalog.Resources.Select(r => r.DisplayName))
+                .Concat(Catalog.Terrains.SelectMany(t => new[] { t.DisplayName, t.Description }))
+                .Concat(Catalog.MatchRules.Cards.SelectMany(c => new[] { c.DisplayName, c.Description }));
+            foreach (string text in texts)
+                Assert.That(Lang.PortugueseName(text), Is.Not.EqualTo(text), $"Missing pt-PT translation for '{text}'");
+            Assert.That(Lang.PortugueseName("Unknown expansion"), Is.EqualTo("Unknown expansion"));
+        }
+
+        [Test]
         public void Catalog_CoversTwoToSixPlayers_WithUniqueIds()
         {
             Assert.That(Catalog.BoardPresets.Select(p => p.PlayerCount), Is.EqualTo(new[] { 2, 3, 4, 5, 6 }));

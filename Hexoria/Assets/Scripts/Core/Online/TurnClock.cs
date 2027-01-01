@@ -23,6 +23,16 @@ namespace Hexoria.Core.Online
 
         public int TurnSeconds { get; }
 
+        internal double Elapsed(int seat) => _spent[seat];
+
+        internal void RestoreElapsed(MatchState state, int seat, double elapsed)
+        {
+            if (elapsed < 0 || double.IsNaN(elapsed) || double.IsInfinity(elapsed))
+                throw new System.IO.InvalidDataException("Invalid turn clock.");
+            _reason[seat] = Reason(state, seat);
+            _spent[seat] = elapsed;
+        }
+
         public void Advance(MatchState s, double seconds)
         {
             for (int seat = 0; seat < _spent.Length; seat++)

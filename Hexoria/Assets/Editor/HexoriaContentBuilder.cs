@@ -215,12 +215,12 @@ namespace Hexoria.Editor
             ResourceDefinition wool = Resource("Wool", "wool", new Color(0.70f, 0.80f, 0.55f));
             ResourceDefinition ore = Resource("Ore", "ore", new Color(0.55f, 0.63f, 0.76f));
 
-            TerrainDefinition forest = Terrain("Forest", "forest", "Old pines, close-grown and quick to return after felling.", timber, 2);
-            TerrainDefinition farmland = Terrain("Farmland", "farmland", "Ploughed terraces, heavy with grain by late summer.", grain, 2);
-            TerrainDefinition pasture = Terrain("Pasture", "pasture", "Open grazing where the flocks outnumber the people.", wool, 2);
-            TerrainDefinition mountain = Terrain("Mountain", "mountain", "Bare slate peaks with veins of ore under the snowline.", ore, 2);
-            TerrainDefinition quarry = Terrain("Quarry", "quarry", "Red banks cut in steps, down to the good clay.", clay, 2);
-            TerrainDefinition desert = Terrain("Desert", "desert", "Wind, sand and stone. Nothing is harvested here.", null, 1);
+            TerrainDefinition forest = Terrain("Forest", "forest", "Stone pines shade the timber stacks along the coast.", timber, 2);
+            TerrainDefinition farmland = Terrain("Farmland", "farmland", "The sails turn above the wheat fields of the Alentejo.", grain, 2);
+            TerrainDefinition pasture = Terrain("Pasture", "pasture", "Sheep graze between the dry stone walls of the Beiras.", wool, 2);
+            TerrainDefinition mountain = Terrain("Mountain", "mountain", "Stone cairns mark the trail to the ore veins of Serra da Estrela.", ore, 2);
+            TerrainDefinition quarry = Terrain("Quarry", "quarry", "The potters of Corval fire jars from the local red clay.", clay, 2);
+            TerrainDefinition desert = Terrain("Desert", "desert", "Wind sculpts the dunes of the Algarve. Nothing grows here for harvest.", null, 1);
 
             MapRules rules = CreateScriptable<MapRules>($"{DataRoot}/GameModes/RULES_Standard.asset", so =>
             {

@@ -88,7 +88,6 @@
     flex-shrink: 1;
 }
 
-.map-panel { width: 310px; }
 .row { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .stepper { flex-direction: row; align-items: center; }
 .count {

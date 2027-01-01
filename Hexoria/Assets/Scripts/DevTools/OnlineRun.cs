@@ -55,7 +55,50 @@ namespace Hexoria.DevTools
             _online.Changed += OnChanged;
             yield return new WaitForSecondsRealtime(1f);
 
-            Enter();
+            string relayFile = Argument("-hexoriaRelayFile");
+            string directFile = Argument("-hexoriaDirectFile");
+            string inviteFile = directFile ?? relayFile;
+            string migration = Argument("-hexoriaMigration");
+            bool quick = Argument("-hexoriaQuickPool") != null;
+            int checkpoint = -1, seat = -1;
+            float departAt = 0;
+            Bundle hand = default;
+            int[] cards = null;
+            bool resumed = false;
+            bool sawGuestDrop = false;
+            string restart = Argument("-hexoriaRestart");
+            string folder = restart == null ? null : Path.GetDirectoryName(inviteFile);
+            string profile = restart == null ? null : Path.Combine(folder, _name);
+            bool captured = false;
+            if (restart == "restore")
+            {
+                if (_role == "host") _online.ResumeSaved(relayFile != null, "127.0.0.1");
+                else _online.JoinByCode(File.ReadAllText(profile + ".invite"), _name);
+            }
+            else if (quick) _online.QuickMatch(_name);
+            else if (directFile != null)
+            {
+                if (_role == "host") _online.OpenDirectRoom(_name, "127.0.0.1");
+                else
+                {
+                    string code = File.ReadAllText(directFile);
+                    _online.JoinByCode(code.Substring(0, code.Length - 1), _name);
+                    if (_online.Status != OnlineStatus.Offline || !_online.Message.Contains("Invalid direct"))
+                        throw new InvalidOperationException("Truncated code accepted");
+                    _online.Join("127.0.0.1", _name);
+                    while (_online.Status == OnlineStatus.Connecting) yield return null;
+                    if (_online.Status != OnlineStatus.Offline || !_online.Message.Contains("current direct code"))
+                        throw new InvalidOperationException("Expected rejection of bare address");
+                    Debug.Log("ONLINE direct checks passed");
+                    _online.JoinByCode(code, _name);
+                }
+            }
+            else if (relayFile != null)
+            {
+                if (_role == "host") _online.OpenInternetRoom(_name);
+                else _online.JoinInternetRoom(File.ReadAllText(relayFile), _name);
+            }
+            else Enter();
             OnlineStatus shown = OnlineStatus.Offline;
             int reported = -1;
             bool missingShown = false;
@@ -64,7 +107,14 @@ namespace Hexoria.DevTools
                 yield return new WaitForSecondsRealtime(Pace);
                 if (_online.Status == OnlineStatus.Offline)
                 {
-                    if (_role == "resume" || _role == "host") break; // a host that cannot open has nothing to wait for
+                    if (restart == "save" && captured && _online.Message.Contains("saved"))
+                    {
+                        Debug.Log("ONLINE paused");
+                        yield return new WaitForSecondsRealtime(2f);
+                        Application.Quit();
+                        yield break;
+                    }
+                    if (inviteFile != null || _role == "resume" || _role == "host") break;
                     yield return new WaitForSecondsRealtime(WaitForHost);
                     Enter();
                     continue;
@@ -76,6 +126,23 @@ namespace Hexoria.DevTools
                 }
                 if (_online.Status == OnlineStatus.InRoom)
                 {
+                    if (restart == "restore")
+                    {
+                        if (!_online.IsHost) continue;
+                        foreach (var member in _online.Room.Members)
+                        {
+                            if (member.Ready || !Enumerable.Range(1, 2).Any(i => member.Name == "p" + i + _name.Substring(2))) continue;
+                            string path = Path.Combine(folder, member.Name + ".invite");
+                            string code = _online.SeatCode(member.Id);
+                            if (!string.IsNullOrEmpty(code) && !File.Exists(path)) File.WriteAllText(path, code);
+                        }
+                        if (_online.Room.CanStart) _online.StartMatch();
+                        continue;
+                    }
+                    if (quick && _online.IsHost != (_role == "host"))
+                        throw new InvalidOperationException("Quick match selected an unexpected host.");
+                    if (inviteFile != null && _role == "host" && _online.Invitation.Length > 0 && !File.Exists(inviteFile))
+                        File.WriteAllText(inviteFile, quick ? "ready" : _online.Invitation);
                     bool complete = _online.Room.Members.Count == _players;
                     bool ready = _online.Room.Members.Any(m => m.Id == _online.MemberId && m.Ready);
                     if (complete && !ready)
@@ -89,6 +156,78 @@ namespace Hexoria.DevTools
                 if (_online.Status != OnlineStatus.InMatch || !_match.IsRunning) continue;
 
                 MatchState s = _match.State;
+                if (restart == "save" && s.Turn >= 5)
+                {
+                    if (!captured)
+                    {
+                        File.WriteAllBytes(profile + ".view", MatchSnapshot.Write(s));
+                        File.WriteAllText(profile + ".seat", _match.LocalSeat.ToString());
+                        Debug.Log($"ONLINE checkpoint {s.Version} turn {s.Turn} seat {_match.LocalSeat}");
+                        captured = true;
+                    }
+                    if (_online.IsHost && !_online.Saving && Directory.GetFiles(folder, "*.seat").Length == _players)
+                        _online.SaveAndClose();
+                    continue;
+                }
+                if (restart == "restore" && !resumed)
+                {
+                    if (_match.LocalSeat.ToString() != File.ReadAllText(profile + ".seat") ||
+                        !MatchSnapshot.Write(s).SequenceEqual(File.ReadAllBytes(profile + ".view")))
+                        throw new InvalidOperationException("Restored player state differs from checkpoint.");
+                    Debug.Log($"ONLINE verified {s.Version} turn {s.Turn} seat {_match.LocalSeat}");
+                    File.WriteAllText(profile + ".verified", "ok");
+                    while (Directory.GetFiles(folder, "*.verified").Length < _players) yield return null;
+                    resumed = true;
+                    continue;
+                }
+                if (migration != null && !resumed && (checkpoint >= 0 || s.Turn >= 5 && s.CurrentPlayer != 0))
+                {
+                    if (checkpoint < 0)
+                    {
+                        checkpoint = s.Version;
+                        seat = _match.LocalSeat;
+                        hand = s.Players[seat].Hand;
+                        cards = s.Players[seat].Cards.ToArray();
+                        departAt = Time.realtimeSinceStartup + 2f;
+                        Debug.Log($"ONLINE checkpoint {checkpoint} turn {s.Turn} seat {seat}");
+                    }
+                    if (migration == "guest")
+                    {
+                        if (seat == 1 && !sawGuestDrop)
+                        {
+                            if (Time.realtimeSinceStartup < departAt) continue;
+                            Debug.Log($"ONLINE guest interrupted at {DateTime.UtcNow:O}");
+                            sawGuestDrop = true;
+                            _online.InterruptGuestLink();
+                            continue;
+                        }
+                        var present = _online.Presence.Connected;
+                        if (present.Length != _players) continue;
+                        sawGuestDrop |= !present[1];
+                        if (!sawGuestDrop || present.Contains(false)) continue;
+                    }
+                    else if (_role == "host")
+                    {
+                        if (Time.realtimeSinceStartup < departAt) continue;
+                        Debug.Log($"ONLINE departing {migration} at {DateTime.UtcNow:O}");
+                        if (migration == "drop") { while (true) yield return null; }
+                        _online.Leave();
+                        while (_online.Transferring) yield return null;
+                        Debug.Log($"ONLINE departure {_online.Status}");
+                        yield return new WaitForSecondsRealtime(4f);
+                        Application.Quit();
+                        yield break;
+                    }
+                    var connected = _online.Presence.Connected;
+                    if (migration != "guest" && (connected.Length != _players || connected[0] || connected.Count(c => c) != 2)) continue;
+                    bool intact = seat == _match.LocalSeat && s.Version == checkpoint &&
+                        hand.Equals(s.Players[seat].Hand) && cards.SequenceEqual(s.Players[seat].Cards);
+                    Debug.Log($"ONLINE resumed {s.Version} turn {s.Turn} seat {_match.LocalSeat} host {_online.IsHost} intact {intact}");
+                    Debug.Log($"ONLINE restored at {DateTime.UtcNow:O}");
+                    resumed = true;
+                    yield return new WaitForSecondsRealtime(1f);
+                    continue;
+                }
                 if (s.Phase == MatchPhase.Finished) break;
                 if (s.Turn != reported) Debug.Log($"[Hexoria] ONLINE turn {reported = s.Turn}");
                 bool missing = _online.Presence.Connected.Contains(false);
@@ -106,6 +245,11 @@ namespace Hexoria.DevTools
                 yield return new WaitForSecondsRealtime(_online.IsHost ? 6f : 2f); // the last results have to reach everyone
             }
             else Debug.LogWarning("[Hexoria] ONLINE stopped: " + _online.Message);
+            if (relayFile != null)
+            {
+                _online.Leave();
+                yield return new WaitForSecondsRealtime(1f);
+            }
             Application.Quit();
         }
 

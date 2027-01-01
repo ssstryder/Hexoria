@@ -291,7 +291,7 @@ namespace Hexoria.Online.Phones
 
         private static void Write(NetworkStream stream, int status, string type, byte[] content)
         {
-            string reason = status == 200 ? "OK" : status == 400 ? "Bad Request" : status == 403 ? "Forbidden" : status == 404 ? "Not Found"
+            string reason = status == 200 ? "OK" : status == 202 ? "Accepted" : status == 400 ? "Bad Request" : status == 403 ? "Forbidden" : status == 404 ? "Not Found"
                 : status == 409 ? "Conflict" : "Unavailable";
             bool picture = type.StartsWith("image/", StringComparison.Ordinal) || type.StartsWith("font/", StringComparison.Ordinal);
             // The page may only use what comes from this computer.
